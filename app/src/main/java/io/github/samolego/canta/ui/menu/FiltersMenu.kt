@@ -37,7 +37,34 @@ import java.util.UUID
 @Composable
 fun FiltersMenu(showMenu: Boolean, onDismiss: () -> Unit, appListViewModel: AppListViewModel, appType: AppsType) {
     if (!showMenu) return
-    val model = appListViewModel
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        FiltersContent(appListViewModel, appType, onDismiss, Modifier.fillMaxWidth().fillMaxHeight(0.88f))
+    }
+}
+
+/**
+ * The filters as a page. Unfolded it opens beside the list, which then updates as filters change
+ * instead of sitting behind a sheet.
+ */
+@Composable
+fun FiltersPage(appListViewModel: AppListViewModel, appType: AppsType, onNavigateBack: () -> Unit) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(io.github.samolego.canta.ui.LocalCanaSnackbar.current) },
+        topBar = { io.github.samolego.canta.ui.component.ScreenTopBar(onNavigateBack, { Text(stringResource(R.string.filters_title)) }) },
+    ) { padding ->
+        FiltersContent(appListViewModel, appType, onNavigateBack, Modifier.fillMaxSize().padding(padding), showTitle = false)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun FiltersContent(
+    model: AppListViewModel,
+    appType: AppsType,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    showTitle: Boolean = true,
+) {
     val store = remember { CanaServices.getInstance().savedViews }
     var viewsState by remember { mutableStateOf(io.github.samolego.canta.data.SavedViewsState(loading = true)) }
     var readRevision by remember { mutableIntStateOf(0) }
@@ -47,11 +74,12 @@ fun FiltersMenu(showMenu: Boolean, onDismiss: () -> Unit, appListViewModel: AppL
     var deleteTarget by remember { mutableStateOf<SavedView?>(null) }
     var explainBadges by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.88f)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    run {
+        Column(modifier) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+            .padding(top = if (showTitle) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.titleLarge)
+            if (showTitle) Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.filter_scope), style = MaterialTheme.typography.titleSmall)
             ChoiceRow(
                 options = listOf(

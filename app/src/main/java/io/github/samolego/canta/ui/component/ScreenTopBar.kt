@@ -3,6 +3,7 @@ package io.github.samolego.canta.ui.component
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.R
+import io.github.samolego.canta.ui.adaptive.LocalPaneRoot
 import io.github.samolego.canta.ui.theme.CantaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,10 +41,12 @@ fun ScreenTopBar(
                 .heightIn(min = 64.dp).padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Unfolded, a page beside the list closes back to the list's overview.
+            val closes = LocalPaneRoot.current
             IconClickButton(
                 onClick = onNavigateBack,
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back),
+                icon = if (closes) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(if (closes) R.string.close else R.string.back),
             )
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                 androidx.compose.foundation.layout.Box(Modifier.semantics(mergeDescendants = true) { heading() }) {

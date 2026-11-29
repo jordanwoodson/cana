@@ -203,6 +203,22 @@ class AppListViewModel(
                 .filter { it.isSystemApp || !it.appTypeKnown || !onlySystem }
     }
 
+    /**
+     * How many apps each removal level would list on the installed or removed tab if it were the
+     * chosen level. Search, scope and the other filters still apply, so a count matches the list
+     * the level opens.
+     */
+    fun removalLevelCounts(removed: Boolean): Map<io.github.samolego.canta.util.RemovalRecommendation, Int> {
+        val others = activeFilterIds.mapNotNull(Filter::fromId)
+            .filter { it.group != io.github.samolego.canta.util.apps.FilterGroup.RISK }
+        return apps.asSequence().filter { app ->
+            app.isUninstalled == removed && others.all { it.shouldShow(app) } &&
+                (collectionPackages.isEmpty() || app.packageName in collectionPackages) &&
+                (app.name.contains(searchQuery, true) || app.packageName.contains(searchQuery, true)) &&
+                (app.isSystemApp || !app.appTypeKnown || !onlySystem)
+        }.mapNotNull { it.removalInfo }.groupingBy { it }.eachCount()
+    }
+
     val needsReload: Boolean get() = inventoryState.stale
 
     /** Lists the users / profiles on the device through Shizuku. */

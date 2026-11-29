@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material.icons.Icons
@@ -65,6 +67,8 @@ fun AppList(
         settingsViewModel: SettingsViewModel,
         enableSelectAll: Boolean = false,
         onOpenDetails: (String, Int) -> Unit = { _, _ -> },
+        listState: LazyListState = rememberLazyListState(),
+        openPackage: String? = null,
 ) {
     val context = LocalContext.current
     val appList by remember {
@@ -141,6 +145,7 @@ fun AppList(
             if (appList.isNotEmpty()) {
                 LazyColumn(
                         modifier = Modifier.fillMaxSize(),
+                        state = listState,
                         contentPadding = WindowInsets.navigationBars.asPaddingValues()
                 ) {
                     items(appList, key = { it.packageName }) { appInfo ->
@@ -160,6 +165,7 @@ fun AppList(
                                 },
                                 onShowDialog = { onOpenDetails(appInfo.packageName, appListModel.selectedUserId) },
                                 trackerCount = trackerScans.count(appInfo),
+                                isOpen = appInfo.packageName == openPackage,
                         )
                     }
                     item { Spacer(modifier = Modifier.height(64.dp)) }

@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +46,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -60,7 +65,10 @@ import io.github.samolego.canta.util.apps.AppInfo
 import io.github.samolego.canta.util.apps.UserProfile
 import io.github.samolego.canta.util.apps.appIconRequest
 
-/** Compact row. A long press selects without opening details; all package actions remain elsewhere. */
+/**
+ * Compact row. A long press selects without opening details; all package actions remain elsewhere.
+ * [isOpen] marks the row whose details are showing beside the list when the device is unfolded.
+ */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun AppTile(
@@ -72,6 +80,7 @@ fun AppTile(
     onCheckChanged: (Boolean) -> Unit,
     onShowDialog: () -> Unit,
     trackerCount: Int? = null,
+    isOpen: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -108,7 +117,7 @@ fun AppTile(
         if (isSelected) R.string.app_deselect_description else R.string.app_select_description, appInfo.name)
     Box(modifier.fillMaxWidth().heightIn(min = 88.dp)) {
         ListItem(
-            modifier = Modifier.fillMaxWidth().combinedClickable(
+            modifier = Modifier.fillMaxWidth().semantics { if (isOpen) selected = true }.combinedClickable(
                 enabled = enabled,
                 onClick = onShowDialog,
                 onLongClickLabel = selectionLabel,
@@ -118,7 +127,11 @@ fun AppTile(
                 },
             ),
             colors = ListItemDefaults.colors(
-                containerColor = if (isSelected) scheme.secondaryContainer else scheme.surface,
+                containerColor = when {
+                    isSelected -> scheme.secondaryContainer
+                    isOpen -> scheme.surfaceContainerHigh
+                    else -> scheme.surface
+                },
             ),
             leadingContent = {
                 Box(Modifier.alpha(contentAlpha)) { AppIconImage(appInfo, userId, size = 40.dp) }
@@ -130,8 +143,10 @@ fun AppTile(
             },
             supportingContent = {
                 Column(Modifier.alpha(contentAlpha)) {
+                    // Package names differ at the end, so shorten the middle: a half of the
+                    // unfolded display is 17 dp narrower than the cover display.
                     Text(appInfo.packageName, style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                     if (appInfo.metadataIncomplete) Text(stringResource(R.string.app_metadata_incomplete),
                         style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                     Layout(modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp), content = {
@@ -180,6 +195,10 @@ fun AppTile(
         )
         HorizontalDivider(Modifier.align(Alignment.BottomCenter).padding(start = 72.dp),
             thickness = 1.dp, color = scheme.outlineVariant)
+        if (isOpen) Box(Modifier.matchParentSize()) {
+            Box(Modifier.align(Alignment.CenterStart).padding(vertical = 12.dp).width(4.dp).fillMaxHeight()
+                .background(scheme.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+        }
     }
 }
 

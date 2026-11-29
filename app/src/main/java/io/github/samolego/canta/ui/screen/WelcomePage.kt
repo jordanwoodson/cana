@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.R
 import io.github.samolego.canta.SHIZUKU_PACKAGE_NAME
 import io.github.samolego.canta.ops.CanaServices
+import io.github.samolego.canta.ui.adaptive.FoldSplit
+import io.github.samolego.canta.ui.adaptive.LocalPaneLayout
 import io.github.samolego.canta.ui.dialog.ShizukuRequirementContent
 import io.github.samolego.canta.ui.component.CanaBrandLockup
 import io.github.samolego.canta.ui.menu.displayName
@@ -97,6 +99,9 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
     val stepScroll = rememberScrollState()
     LaunchedEffect(step) { stepScroll.scrollTo(0) }
 
+    // Unfolded, the introduction stays on the left of the fold while the steps advance on the right.
+    val panes = LocalPaneLayout.current
+    FoldSplit(panes, showList = true, list = { WelcomeIntroPane() }) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(R.string.welcome_title)) },
@@ -118,11 +123,11 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (step) {
                     1 -> {
-                        CanaBrandLockup(Modifier.padding(bottom = 8.dp))
-                        Text(stringResource(R.string.welcome_bullet_one))
-                        Text(stringResource(R.string.welcome_bullet_two))
-                        Text(stringResource(R.string.welcome_bullet_three))
-                        HorizontalDivider()
+                        if (!panes.twoPane) {
+                            CanaBrandLockup(Modifier.padding(bottom = 8.dp))
+                            WelcomeBullets()
+                            HorizontalDivider()
+                        }
                         Text(stringResource(R.string.no_warranty_content))
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .toggleable(value = acknowledged, role = Role.Checkbox) { acknowledged = it },
@@ -192,6 +197,28 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
+    }
+}
+
+@Composable
+private fun WelcomeBullets() {
+    Text(stringResource(R.string.welcome_bullet_one))
+    Text(stringResource(R.string.welcome_bullet_two))
+    Text(stringResource(R.string.welcome_bullet_three))
+}
+
+/** The left half of an unfolded device during setup: what Cana is, constant across the steps. */
+@Composable
+private fun WelcomeIntroPane() {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            CanaBrandLockup(Modifier.padding(bottom = 16.dp))
+            WelcomeBullets()
         }
     }
 }

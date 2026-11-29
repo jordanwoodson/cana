@@ -14,6 +14,12 @@ Selected apps stay selected when you change the view. The selection bar reports 
 
 Each app has an Overview, Privacy, and Components screen. The Overview names the list that supplied a recommendation when the list declares a `source`, and scans the app's APK files for Exodus Privacy tracker signatures the way εxodus does, from the classes the DEX files define. Filters offer a whole-profile tracker scan, a "With trackers" filter, and tracker sorting; tiles show a tracker badge once an app has been scanned. Android Settings opens for the selected profile when supported. The profile comparison screen shows installed, removed, absent, disabled, suspended, and unavailable states. Saved privacy intent is labeled separately from verified enforcement.
 
+## Folded and unfolded
+
+On a book-style foldable such as the Pixel 11 Pro Fold, Cana has a layout for each mode. Folded, it is the single-pane phone layout. Unfolded, the app list stays on the left of the fold and whatever it opens (an app's details, filters, History, Presets, Settings) shows on the right, so the list never leaves the screen. With nothing open, the right side shows how many listed apps sit at each removal risk; tap one to filter the list.
+
+Folding or unfolding keeps the open page, the list's tab and its scroll position. A wide window with no fold, such as a tablet, uses the same two panes split down the middle.
+
 ## Review and apply changes
 
 Cana supports uninstall, reinstall, disable/enable, suspend/unsuspend, retained-data removal, and supported update cleanup. A preflight review lists the exact packages and profile, exclusions, warnings, and recovery limits. Removing updates can affect the shared app version across profiles.

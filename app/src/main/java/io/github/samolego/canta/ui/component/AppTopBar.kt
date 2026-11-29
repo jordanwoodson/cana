@@ -52,6 +52,8 @@ fun CantaTopBar(
 ) {
     var more by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
+    // Unfolded, filters open beside the list so it stays visible while they change.
+    val twoPane = io.github.samolego.canta.ui.adaptive.LocalPaneLayout.current.twoPane
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -104,7 +106,7 @@ fun CantaTopBar(
                 IconClickButton(onClick = { if (searchVisible) closeSearch() else searchActive = true },
                     icon = if (searchVisible) Icons.Default.Clear else Icons.Default.Search,
                     contentDescription = stringResource(if (searchVisible) R.string.close_search else R.string.search_action))
-                IconClickButton(onClick = { filters = true }, icon = Icons.Default.FilterAlt, contentDescription = stringResource(R.string.filters_action))
+                IconClickButton(onClick = { if (twoPane) navigateToPage(io.github.samolego.canta.ui.navigation.Screen.Filters.route) else filters = true }, icon = Icons.Default.FilterAlt, contentDescription = stringResource(R.string.filters_action))
                 Box {
                     IconClickButton(onClick = { more = true }, icon = Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options_action))
                     MoreOptionsMenu(more, navigateToPage, { startTrackerScan(context, appListViewModel) }, exportCsv) { more = false }
@@ -129,6 +131,6 @@ fun CantaTopBar(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
             LaunchedEffect(searchActive) { if (searchActive) { focus.requestFocus(); keyboard?.show() } }
         }
-        FiltersMenu(filters, { filters = false }, appListViewModel, selectedAppsType)
+        FiltersMenu(filters && !twoPane, { filters = false }, appListViewModel, selectedAppsType)
     }
 }

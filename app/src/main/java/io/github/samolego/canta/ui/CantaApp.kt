@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -34,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,9 +59,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.samolego.canta.ui.adaptive.FoldSplit
+import io.github.samolego.canta.ui.adaptive.LocalPaneLayout
+import io.github.samolego.canta.ui.adaptive.LocalPaneRoot
+import io.github.samolego.canta.ui.adaptive.rememberPaneLayout
 import io.github.samolego.canta.R
 import io.github.samolego.canta.util.optionalTextArgument
 import io.github.samolego.canta.extension.addAll
@@ -118,12 +128,60 @@ fun CantaApp(
 
     if (onboardingDone == null) return
 
-    CompositionLocalProvider(LocalCanaSnackbar provides snackbarHostState) {
+    val panes = rememberPaneLayout()
+    val startRoute = if (onboardingDone == true) Screen.Main.route else Screen.Welcome.route
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: startRoute
+    // Held here so the list keeps its tab and scroll position when folding moves it between panes.
+    val listState = rememberMainListState()
+    // Unfolded, the list marks the app whose details are open beside it.
+    val openTarget = backStackEntry?.takeIf { panes.twoPane && it.destination.route == Screen.AppDetail.route }?.appTarget()
+    // A page opened from the list replaces the one before it, so Back always returns to the list.
+    val openFromList: (String) -> Unit = { route -> navController.navigate(route) { popUpTo(Screen.Main.route) } }
+    val presetSaveError = stringResource(R.string.preset_save_error)
+    val mainContent: @Composable () -> Unit = {
+        MainContent(
+            navigateToPage = openFromList,
+            presetEditMode = presetViewModel.editingPreset != null,
+            onPresetEditFinish = {
+                // Save all the selected apps to the preset
+                presetViewModel.editingPreset?.let { preset ->
+                    presetViewModel.setPresetApps(
+                        preset = preset,
+                        newApps = appListViewModel.selectedApps.keys,
+                        onSuccess = {
+                            appListViewModel.selectedApps.clear()
+                            presetViewModel.editingPreset = null
+                            openFromList(Screen.Presets.route)
+                        },
+                        onError = {
+                            uiMessages.post(presetSaveError)
+                        }
+                    )
+                }
+            },
+            enableSelectAll = true,
+            appListViewModel = appListViewModel,
+            settingsViewModel = settingsViewModel,
+            listState = listState,
+            twoPane = panes.twoPane,
+            openTarget = openTarget,
+        )
+    }
+
+    CompositionLocalProvider(LocalCanaSnackbar provides snackbarHostState, LocalPaneLayout provides panes) {
     Column(Modifier.fillMaxSize()) {
     io.github.samolego.canta.ui.component.BatchProgressBanner { navController.navigate(Screen.History.route) { launchSingleTop = true } }
-    NavHost(navController = navController,
-        startDestination = if (onboardingDone == true) Screen.Main.route else Screen.Welcome.route,
-        modifier = Modifier.weight(1f)) {
+    // Folded: one pane, and the list is the first page. Unfolded: the list stays left of the fold
+    // and every page it opens shows on the right. Both modes share one back stack, so folding or
+    // unfolding keeps whatever was open.
+    FoldSplit(panes, showList = currentRoute != Screen.Welcome.route, modifier = Modifier.weight(1f), list = mainContent) {
+    NavHost(navController = navController, startDestination = startRoute, modifier = Modifier.fillMaxSize()) {
+        // Unfolded, a page opened straight from the list closes instead of going back.
+        fun page(route: String, content: @Composable (NavBackStackEntry) -> Unit) = composable(route) { entry ->
+            val closes = remember(entry.id) { navController.previousBackStackEntry?.destination?.route == Screen.Main.route }
+            CompositionLocalProvider(LocalPaneRoot provides (panes.twoPane && closes)) { content(entry) }
+        }
         composable(Screen.Welcome.route) {
             WelcomePage(appListViewModel, closeApp) {
                 SettingsStore.getInstance().setDisableRiskDialog(true)
@@ -135,60 +193,43 @@ fun CantaApp(
                 }
             }
         }
-        composable(Screen.AppDetail.route) { entry ->
-            val target = io.github.samolego.canta.ops.AppTarget(entry.arguments!!.getString("packageName")!!,
-                entry.arguments!!.getString("userId")!!.toInt())
+        page(Screen.AppDetail.route) { entry ->
+            val target = entry.appTarget()!!
             io.github.samolego.canta.ui.screen.AppDetailPage(target, { navController.navigateUp() }) { action ->
                 appListViewModel.requestAction(action, listOf(target.packageName), target.userId)
-                navController.popBackStack(Screen.Main.route, inclusive = false)
+                // Folded, return to the list behind the confirmation. Unfolded, it is already alongside.
+                if (!panes.twoPane) navController.popBackStack(Screen.Main.route, inclusive = false)
             }
         }
-        composable(Screen.Privacy.route) {
+        page(Screen.Privacy.route) {
             io.github.samolego.canta.ui.screen.PrivacyDashboardPage { navController.navigateUp() }
         }
-        composable(Screen.Comparison.route) {
+        page(Screen.Comparison.route) {
             io.github.samolego.canta.ui.screen.ProfileComparisonPage(
                 onNavigateBack = { navController.navigateUp() },
                 onOpenApp = { pkg, user -> navController.navigate(Screen.AppDetail.path(pkg, user)) },
             )
         }
         composable(Screen.Main.route) {
-            val presetSaveError = stringResource(R.string.preset_save_error)
-            MainContent(
-                navigateToPage = { navController.navigate(it) },
-                presetEditMode = presetViewModel.editingPreset != null,
-                onPresetEditFinish = {
-                    // Save all the selected apps to the preset
-                    presetViewModel.editingPreset?.let { preset ->
-                        presetViewModel.setPresetApps(
-                            preset = preset,
-                            newApps = appListViewModel.selectedApps.keys,
-                            onSuccess = {
-                                appListViewModel.selectedApps.clear()
-                                presetViewModel.editingPreset = null
-                                navController.navigate(Screen.Presets.route)
-                            },
-                            onError = {
-                                uiMessages.post(presetSaveError)
-                            }
-                        )
-                    }
-                },
-                enableSelectAll = true,
-                appListViewModel = appListViewModel,
-                settingsViewModel = settingsViewModel,
-            )
+            if (panes.twoPane) io.github.samolego.canta.ui.screen.ListCompanionPane(
+                appListViewModel, AppsType.entries[listState.pager.currentPage])
+            else mainContent()
         }
-        composable(route = Screen.Logs.route) {
+        page(Screen.Filters.route) {
+            io.github.samolego.canta.ui.menu.FiltersPage(appListViewModel, AppsType.entries[listState.pager.currentPage]) {
+                navController.navigateUp()
+            }
+        }
+        page(Screen.Logs.route) {
             LogsPage(onNavigateBack = { navController.navigateUp() })
         }
-        composable(route = Screen.History.route) {
+        page(Screen.History.route) {
             io.github.samolego.canta.ui.screen.HistoryPage(onNavigateBack = { navController.navigateUp() })
         }
-        composable(route = Screen.System.route) {
+        page(Screen.System.route) {
             io.github.samolego.canta.ui.screen.SystemPage(onNavigateBack = { navController.navigateUp() })
         }
-        composable(route = Screen.Settings.route) {
+        page(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateBack = { navController.navigateUp() },
                 settingsViewModel = settingsViewModel,
@@ -196,7 +237,7 @@ fun CantaApp(
             )
         }
 
-        composable(route = Screen.Presets.route) {
+        page(Screen.Presets.route) {
             PresetsPage(
                 presetViewModel = presetViewModel,
                 onNavigateBack = { preset ->
@@ -212,8 +253,27 @@ fun CantaApp(
             )
         }
     }
+    }
 }
 }
+}
+
+private fun NavBackStackEntry.appTarget(): io.github.samolego.canta.ops.AppTarget? {
+    val packageName = arguments?.getString("packageName") ?: return null
+    val userId = arguments?.getString("userId")?.toIntOrNull() ?: return null
+    return io.github.samolego.canta.ops.AppTarget(packageName, userId)
+}
+
+/** The list's tab and scroll positions, kept above the panes the list can move between. */
+@Stable
+class MainListState(val pager: PagerState, val lists: List<LazyListState>)
+
+@Composable
+private fun rememberMainListState(): MainListState {
+    val pager = rememberPagerState(pageCount = { AppsType.entries.size })
+    val installed = rememberLazyListState()
+    val removed = rememberLazyListState()
+    return remember(pager, installed, removed) { MainListState(pager, listOf(installed, removed)) }
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -225,6 +285,9 @@ private fun MainContent(
     presetEditMode: Boolean,
     appListViewModel: AppListViewModel,
     settingsViewModel: SettingsViewModel,
+    listState: MainListState,
+    twoPane: Boolean,
+    openTarget: io.github.samolego.canta.ops.AppTarget?,
 ) {
 
     val context = LocalContext.current
@@ -238,7 +301,8 @@ private fun MainContent(
         UserProfile.Kind.WORK -> MaterialTheme.colorScheme.onTertiaryContainer
         else -> MaterialTheme.colorScheme.onSecondaryContainer
     }
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // Unfolded there is height to spare, and a fixed bar stays level with the page beside it.
+    val scrollBehavior = if (twoPane) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.enterAlwaysScrollBehavior()
     val installedCount = appListViewModel.allApps.count { !it.isUninstalled }
     val removedCount = appListViewModel.allApps.count { it.isUninstalled }
 
@@ -248,7 +312,7 @@ private fun MainContent(
     var showShizukuDialog by rememberSaveable { mutableStateOf(false) }
 
 
-    val pagerState = rememberPagerState(pageCount = { AppsType.entries.size })
+    val pagerState = listState.pager
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
@@ -283,7 +347,8 @@ private fun MainContent(
 
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(LocalCanaSnackbar.current) },
+        // Unfolded, messages show once, in the pane beside the list.
+        snackbarHost = { if (!twoPane) SnackbarHost(LocalCanaSnackbar.current) },
         topBar = {
             CantaTopBar(
                 navigateToPage = navigateToPage,
@@ -401,6 +466,8 @@ private fun MainContent(
                         settingsViewModel = settingsViewModel,
                         enableSelectAll = enableSelectAll,
                         onOpenDetails = { pkg, user -> navigateToPage(Screen.AppDetail.path(pkg, user)) },
+                        listState = listState.lists[page],
+                        openPackage = openTarget?.takeIf { it.userId == appListViewModel.selectedUserId }?.packageName,
                     )
                 }
             }

@@ -100,6 +100,8 @@ dependencies {
     implementation(libs.androidx.material3.android)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
+    // Fold position and posture for the folded and unfolded layouts
+    implementation(libs.androidx.window)
     testImplementation(libs.junit)
     // Use Android's JSON semantics (including last-key-wins) instead of the JVM stub.
     testImplementation("com.vaadin.external.google:android-json:0.0.20131108.vaadin1")

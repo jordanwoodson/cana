@@ -13,4 +13,6 @@ sealed class Screen(val route: String) {
     data object System : Screen("system")
     data object Settings : Screen("settings")
     data object Presets : Screen("presets")
+    /** The list's filters as a page; unfolded they open beside the list instead of over it. */
+    data object Filters : Screen("filters")
 }
