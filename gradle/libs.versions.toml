@@ -7,7 +7,7 @@ jvm = "21"
 android-compileSdk = "37"
 android-targetSdk = "37"
 # Android 9: hidden API access (Shizuku and the ADB helper) is only handled from
-# there on. Also the floor desktop/web accept (see the device_android_too_old string).
+# there on.
 android-minSdk = "28"
 
 # Libraries
@@ -23,7 +23,7 @@ coreKtx = "1.19.1"
 fragment = "1.9.1"
 hiddenapibypass = "6.2"
 shizuku = "13.1.5"
-dadb = "2.0.0"
+robolectric = "4.17"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -46,14 +46,13 @@ androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navi
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
-dadb = { module = "dev.mobile:dadb", version.ref = "dadb" }
 
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinxSerialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
-kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }

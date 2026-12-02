@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -7,9 +5,9 @@ plugins {
 }
 
 /*
- * Device package model and operations shared by the Android app (in-process,
- * through Shizuku), the on-device ADB helper (via app_process) and the
- * desktop/web clients (decoding the helper's protobuf output).
+ * Device package model and operations used by the Android app (in-process,
+ * through Shizuku). Upstream Canta also shares this module with its desktop
+ * and web clients; Cana builds the Android app only.
  */
 kotlin {
     jvmToolchain(libs.versions.jvm.get().toInt())
@@ -19,21 +17,15 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 
+        withHostTest {
+            // android.util.Log and friends return defaults instead of throwing.
+            isReturnDefaultValues = true
+        }
+
         optimization {
             consumerKeepRules.publish = true
             consumerKeepRules.files.add(project.file("consumer-rules.pro"))
         }
-    }
-
-    jvm("desktop")
-
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-    }
-
-    tasks.named("wasmJsBrowserTest") {
-        enabled = false
     }
 
     sourceSets {
