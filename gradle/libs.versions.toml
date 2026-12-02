@@ -1,7 +1,7 @@
 [versions]
 activityCompose = "1.13.0"
 api = "13.1.5"
-biometric = "1.4.0-alpha07"
+biometric = "1.4.0"
 coilCompose = "3.4.0"
 composeBom = "2026.05.01"
 coreKtx = "1.18.0"
