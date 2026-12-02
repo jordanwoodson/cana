@@ -22,7 +22,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.samolego.canta"
+        // Cana's own id, so it installs next to upstream Canta. Kotlin packages stay
+        // io.github.samolego.canta to keep upstream merges simple.
+        applicationId = "io.github.jordanwoodson.cana"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = providers.gradleProperty("version_code").get().toInt()

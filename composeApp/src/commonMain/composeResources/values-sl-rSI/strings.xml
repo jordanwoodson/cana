@@ -14,12 +14,12 @@
     <string name="expand">Razširi</string>
     <string name="collapse">Skrij</string>
     <string name="badge_disabled">ONEMOGOČENO</string>
-    <string name="helper_notice">Canta uporablja majhen pripomoček, ki ga shrani v napravo /data/local/tmp, da lahko naloži in upravlja aplikacije. Teče samo v času uporabe Cante.</string>
-    <string name="device_android_too_old">Ta naprava uporablja starejšo različico kot Android 9, tako da jo Canta ne podpira.</string>
+    <string name="helper_notice">Cana uporablja majhen pripomoček, ki ga shrani v napravo /data/local/tmp, da lahko naloži in upravlja aplikacije. Teče samo v času uporabe Cante.</string>
+    <string name="device_android_too_old">Ta naprava uporablja starejšo različico kot Android 9, tako da jo Cana ne podpira.</string>
     <string name="helper_unavailable">Ni bilo mogoče nastaviti pripomočka za Canto na napravi. Prosimo, preverite povezavo z napravo in poskusite še enkrat.</string>
     <string name="tab_installed">Nameščene aplikacije</string>
     <string name="tab_uninstalled">Izbrisane aplikacije</string>
-    <string name="cannot_uninstall_canta">Canta ne gre v kanto!</string>
+    <string name="cannot_uninstall_canta">Cana ne gre v kanto!</string>
     <string name="device_unreachable">Ni bilo mogoče vzpostaviti povezave z napravo. Preverite, če je naprava priključena in dovoli dostop računalniku.</string>
     <string name="app_size">Velikost: %1$s</string>
     <string name="uninstall">Odstrani</string>
@@ -59,7 +59,7 @@
         <item quantity="other">Uspešno ste namestili %1$d aplikacij!</item>
     </plurals>
     <string name="close">Zapri</string>
-    <string name="canta_description">Canta je odprtokodna aplikacija, ki uporablja Shizuku, da lahko odstrani sistemske in uporabniške aplikacije.\nOmogoča vam da razbremenite svojo napravo navlake, ne da bi potrebovali računalnik.\n\nZahvala gre tudi %1$s.\nCanta brez njih ne bi bila enaka.</string>
+    <string name="canta_description">Cana je odprtokodna aplikacija, ki uporablja Shizuku, da lahko odstrani sistemske in uporabniške aplikacije.\nOmogoča vam da razbremenite svojo napravo navlake, ne da bi potrebovali računalnik.\n\nZahvala gre tudi %1$s.\nCana brez njih ne bi bila enaka.</string>
     <string name="search_apps">Poišči aplikacije</string>
     <string name="auto_update_bloat_list">Samodejno posodobi seznam navlake</string>
     <string name="auto_update_bloat_list_description">Samodejno pridobi nov seznam z navlako. Ta zagotavlja najnovejše opise in značke aplikacij.</string>
@@ -115,7 +115,7 @@
     <string name="start_shizuku_service">Zaženi storitev Shizuku</string>
     <string name="grant_shizuku_permission_to_canta">Odobri dovoljenje Canti v Shizukuju</string>
     <string name="shizuku_required">Potreben je Shizuku</string>
-    <string name="shizuku_requirement_description">Canta za odstranjevanje aplikacij uporablja Shizuku, da ne potrebuje korenskega dostopa. Shizuku zagotavlja varen način dostopa do SDK-ja na sistemski ravni.</string>
+    <string name="shizuku_requirement_description">Cana za odstranjevanje aplikacij uporablja Shizuku, da ne potrebuje korenskega dostopa. Shizuku zagotavlja varen način dostopa do SDK-ja na sistemski ravni.</string>
     <string name="commits_url">URL za commite</string>
     <string name="commits_url_description">Od kod aplikacija pridobi informacije o commitih za posodobitve</string>
     <string name="advanced_settings">Napredne nastavitve</string>
@@ -125,7 +125,6 @@
     <string name="allow_unsafe_selections">Dovoli nevarne izbire</string>
     <string name="allow_unsafe_uninstalls_description">Ali dovoliti izbiranje aplikacij, označenih kot unsafe (uporaba predlog obide to nastavitev).</string>
     <string name="donate">Doniraj</string>
-    <string name="canta_donate_request">Imate radi Canto? Izdelana je v mojem prostem času, s poudarkom na zasebnosti - nima oglasov niti sledilcev. Če vam je prišla prav, vas naprošam, da podprete razvoj!</string>
     <string name="success">Uspeh %1$s!</string>
     <string name="hide_success_dialog">Skrij poziv ob uspehu</string>
     <string name="hide_success_dialog_description">Skrije okno, ki se pojavi po uspešni odstranitvi ali namestitvi.</string>
@@ -134,9 +133,9 @@
     <string name="require_auth_setting_desc">Zahtevaj avtentikacijo za odstranitve ali namestitve aplikacij.</string>
     <string name="require_auth_setting">Zahtevaj avtentikacijo</string>
     <string name="device_user">Device user</string>
-    <string name="device_user_description">Which user or profile on the device Canta manages</string>
+    <string name="device_user_description">Which user or profile on the device Cana manages</string>
     <string name="select_device">Izberite napravo</string>
-    <string name="select_device_description">Izberite, katero izmed naprav Android naj Canta upravlja. Na napravi morate omogočiti nastavitev USB razhroščevanje in odobriti ta računalnik.</string>
+    <string name="select_device_description">Izberite, katero izmed naprav Android naj Cana upravlja. Na napravi morate omogočiti nastavitev USB razhroščevanje in odobriti ta računalnik.</string>
     <string name="no_devices_found">Ni najdenih naprav. Prosimo, preverite povezavo z vašo mobilno napravo.</string>
     <string name="refresh">Osveži</string>
     <string name="pick_device">Izberi napravo</string>

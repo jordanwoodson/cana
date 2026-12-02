@@ -1,38 +1,32 @@
-name: 🔍 Pull Request Check
+name: Android checks
 
 on:
   pull_request:
-    branches:
-      - master
-    types:
-      - opened
-      - synchronize
-      - reopened
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   validateAndroid:
-    name: 🤖 Validate Android Build
     runs-on: ubuntu-latest
     steps:
-      - name: ⬇️ Checkout repository
-        uses: actions/checkout@v3
-
-      - name: ⚙️ Setup Java
-        uses: actions/setup-java@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
-          java-version: "21.x"
-          cache: "gradle"
-          distribution: "adopt"
-
-      - name: 🔍 Run tests
-        run: ./gradlew :packages:desktopTest :composeApp:desktopTest
-
-      - name: 🏗️ Verify debug build
-        run: ./gradlew :androidApp:assembleDebug :desktopApp:desktopJar :webApp:wasmJsBrowserDistribution
-
-      - name: 📦 Upload debug APK
-        uses: actions/upload-artifact@v4
+          java-version: "21"
+          distribution: temurin
+          cache: gradle
+      - name: Unit tests, lint, and debug build
+        run: ./gradlew :composeApp:testAndroidHostTest :packages:testAndroidHostTest :androidApp:lintDebug :androidApp:assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: app-debug
-          path: androidApp/build/outputs/apk/debug/*.apk
+          name: android-check-reports
+          path: |
+            composeApp/build/reports/
+            packages/build/reports/
+            androidApp/build/reports/
+            androidApp/build/outputs/apk/debug/
           retention-days: 7

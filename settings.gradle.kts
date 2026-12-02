@@ -24,7 +24,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Canta"
+rootProject.name = "Cana"
 include(":hiddenApiStubs")
 include(":packages")
 include(":composeApp")

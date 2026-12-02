@@ -14,9 +14,9 @@
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
     <string name="badge_disabled">DISABLED</string>
-    <string name="helper_notice">Canta places a small helper in /data/local/tmp on the device to read and manage apps. It runs only while Canta uses it.</string>
-    <string name="device_android_too_old">This device runs an Android version older than 9, which Canta doesn't support.</string>
-    <string name="helper_unavailable">Couldn't set up Canta's helper on the device. Check that it is connected and authorized, then try again.</string>
+    <string name="helper_notice">Cana places a small helper in /data/local/tmp on the device to read and manage apps. It runs only while Cana uses it.</string>
+    <string name="device_android_too_old">This device runs an Android version older than 9, which Cana doesn't support.</string>
+    <string name="helper_unavailable">Couldn't set up Cana's helper on the device. Check that it is connected and authorized, then try again.</string>
     <string name="tab_installed">Installed apps</string>
     <string name="tab_uninstalled">Uninstalled apps</string>
     <string name="cannot_uninstall_canta">Can'ta ouch this!</string>
@@ -47,7 +47,7 @@
         <item quantity="other">%1$d 個のアプリを再インストールしました！</item>
     </plurals>
     <string name="close">閉じる</string>
-    <string name="canta_description">Cantaは、Shizukuを使用してシステムとユーザーアプリを削除するオープンソースのアンインストーラーです。PC無しで自分の好きな様にデバイスの不要な物を削除出来ます。\n\n %1$sありがとうございます。\n彼らの仕事無しには今の様にはなりませんでした。</string>
+    <string name="canta_description">Canaは、Shizukuを使用してシステムとユーザーアプリを削除するオープンソースのアンインストーラーです。PC無しで自分の好きな様にデバイスの不要な物を削除出来ます。\n\n %1$sありがとうございます。\n彼らの仕事無しには今の様にはなりませんでした。</string>
     <string name="search_apps">アプリを検索</string>
     <string name="auto_update_bloat_list">ブロートリストを自動更新</string>
     <string name="auto_update_bloat_list_description">アプリのブロート情報を自動的に取得します。これにより、最新のバッジとアプリの説明が常に最新になります。</string>
@@ -67,7 +67,7 @@
     <string name="import_preset">プリセットをインポート</string>
     <string name="import_preset_description">クリップボードからプリセットをインポートするか、JSON テキストを直接貼り付けます。</string>
     <string name="clipboard">クリップボード</string>
-    <string name="import_preset_clipboard_description">クリップボードからプリセットをインポートします。有効な Canta のプリセット JSON をコピーしたことを確認してください。</string>
+    <string name="import_preset_clipboard_description">クリップボードからプリセットをインポートします。有効な Cana のプリセット JSON をコピーしたことを確認してください。</string>
     <string name="paste_preset_json">プリセット JSON を貼り付け</string>
     <string name="paste_preset_json_here">JSON プリセットをここに貼り付け...</string>
     <string name="import_button">インポート</string>
@@ -101,9 +101,9 @@
     <string name="install_shizuku">Shizuku アプリをインストール</string>
     <string name="enable_usb_debugging">（任意）USBデバッグを有効にする</string>
     <string name="start_shizuku_service">Shizuku サービスを開始</string>
-    <string name="grant_shizuku_permission_to_canta">Shizuku で Canta の権限を許可してください</string>
+    <string name="grant_shizuku_permission_to_canta">Shizuku で Cana の権限を許可してください</string>
     <string name="shizuku_required">Shizuku が必要です</string>
-    <string name="shizuku_requirement_description">Canta は Shizuku を使用して root アクセスを必要とせずにアプリをアンインストールします。Shizuku は、安全にシステムレベルの SDK へアクセスする方法を提供します。</string>
+    <string name="shizuku_requirement_description">Cana は Shizuku を使用して root アクセスを必要とせずにアプリをアンインストールします。Shizuku は、安全にシステムレベルの SDK へアクセスする方法を提供します。</string>
     <string name="commits_url">コミット URL</string>
     <string name="commits_url_description">更新のコミット情報の取得先になります。</string>
     <string name="advanced_settings">高度な設定</string>
@@ -113,7 +113,6 @@
     <string name="allow_unsafe_selections">unsafe の選択を許可</string>
     <string name="allow_unsafe_uninstalls_description">unsafe とマークされたアプリの選択を許可するかどうかを設定します (プリセットを適用するとバイパスします)。</string>
     <string name="donate">寄付</string>
-    <string name="canta_donate_request">Canta にご満足いただけてますか？プライバシーを念頭に置き、自由な時間にビルドされています - 広告や追跡はありません。もし、お役に立てたのであれば開発のサポートをお願いします！</string>
     <string name="success">%1$sが成功しました！</string>
     <string name="hide_success_dialog">成功時のダイアログを非表示にする</string>
     <string name="hide_success_dialog_description">アンインストールと再インストール成功時のダイアログを非表示にします。</string>
@@ -122,15 +121,15 @@
     <string name="require_auth_setting_desc">アプリをアンインストールまたは再インストールするには認証が必要です。</string>
     <string name="require_auth_setting">認証を要求</string>
     <string name="device_user">Device user</string>
-    <string name="device_user_description">Which user or profile on the device Canta manages</string>
+    <string name="device_user_description">Which user or profile on the device Cana manages</string>
     <string name="select_device">Select device</string>
-    <string name="select_device_description">Choose which Android device Canta should manage. Enable USB debugging on the device and authorize this computer when prompted.</string>
+    <string name="select_device_description">Choose which Android device Cana should manage. Enable USB debugging on the device and authorize this computer when prompted.</string>
     <string name="no_devices_found">No devices found. Check the connection and try again.</string>
     <string name="refresh">Refresh</string>
     <string name="pick_device">Pick device</string>
     <string name="pick_device_description">Connect your Android device over USB, then pick it in the browser prompt. Enable USB debugging on the device and accept the authorization prompt on its screen.</string>
     <string name="webusb_not_supported_title">WebUSB is not supported</string>
-    <string name="webusb_not_supported_description">This browser cannot access USB devices. Open Canta in Chromium based browser (e.g. Chrome, Brave, Edge, Vivaldi) on a computer to connect your phone.</string>
+    <string name="webusb_not_supported_description">This browser cannot access USB devices. Open Cana in Chromium based browser (e.g. Chrome, Brave, Edge, Vivaldi) on a computer to connect your phone.</string>
     <string name="device_access_denied">Access to the USB device was denied. Unplug it and plug it back in, grant access again with "Pick device", and make sure no other program (such as adb) is using the device.</string>
     <string name="device_access_denied_linux">Access to the USB device was denied. On Linux, browsers need permission to open USB devices: install udev rules for your phone (e.g. the android-udev-rules package), then unplug it and plug it back in.</string>
     <string name="device_access_denied_windows">Access to the USB device was denied. On Windows, the phone's ADB interface needs a WinUSB driver: install it with Zadig, then unplug the phone and plug it back in.</string>

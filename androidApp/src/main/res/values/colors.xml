@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cana_charcoal">#282A36</color>
+    <color name="dracula_selection">#44475A</color>
+    <color name="dracula_foreground">#F8F8F2</color>
+    <color name="dracula_purple">#BD93F9</color>
+    <color name="dracula_cyan">#8BE9FD</color>
+</resources>

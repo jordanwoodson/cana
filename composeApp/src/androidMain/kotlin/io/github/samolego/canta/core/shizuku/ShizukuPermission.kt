@@ -1,6 +1,7 @@
 package io.github.samolego.canta.core.shizuku
 
 import android.content.pm.PackageManager
+import io.github.samolego.canta.CANTA_PACKAGE_NAME
 import io.github.samolego.canta.core.PrivilegeStatus
 import io.github.samolego.canta.util.LogUtils
 import rikka.shizuku.Shizuku
@@ -10,7 +11,7 @@ object ShizukuPermission {
     private const val SHIZUKU_PACKAGE_NAME = "moe.shizuku.privileged.api"
     private const val SHIZUKU_CODE = 0xCA07A
 
-    private val isSui: Boolean = Sui.init("io.github.samolego.canta")
+    private val isSui: Boolean = Sui.init(CANTA_PACKAGE_NAME)
     private val TAG: String = ShizukuPermission::class.java.simpleName
     // Written from Shizuku's binder threads.
     @Volatile

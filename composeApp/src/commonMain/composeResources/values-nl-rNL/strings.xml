@@ -14,9 +14,9 @@
     <string name="expand">Expand</string>
     <string name="collapse">Collapse</string>
     <string name="badge_disabled">DISABLED</string>
-    <string name="helper_notice">Canta places a small helper in /data/local/tmp on the device to read and manage apps. It runs only while Canta uses it.</string>
-    <string name="device_android_too_old">This device runs an Android version older than 9, which Canta doesn't support.</string>
-    <string name="helper_unavailable">Couldn't set up Canta's helper on the device. Check that it is connected and authorized, then try again.</string>
+    <string name="helper_notice">Cana places a small helper in /data/local/tmp on the device to read and manage apps. It runs only while Cana uses it.</string>
+    <string name="device_android_too_old">This device runs an Android version older than 9, which Cana doesn't support.</string>
+    <string name="helper_unavailable">Couldn't set up Cana's helper on the device. Check that it is connected and authorized, then try again.</string>
     <string name="tab_installed">Installed apps</string>
     <string name="tab_uninstalled">Uninstalled apps</string>
     <string name="cannot_uninstall_canta">Can'ta ouch this!</string>
@@ -51,7 +51,7 @@
         <item quantity="other">Je hebt %1$d apps met succes opnieuw geïnstalleerd!</item>
     </plurals>
     <string name="close">Sluiten</string>
-    <string name="canta_description">Canta is een opensource verwijderprogramma dat Shizuku gebruikt om systeem- en gebruikersapps te verwijderen. Hiermee kunt u uw apparaat naar wens debloaten, zonder dat u een pc nodig heeft.\n\nMet speciale dank aan %1$s.\nCanta zou niet hetzelfde zijn zonder hun werk.</string>
+    <string name="canta_description">Cana is een opensource verwijderprogramma dat Shizuku gebruikt om systeem- en gebruikersapps te verwijderen. Hiermee kunt u uw apparaat naar wens debloaten, zonder dat u een pc nodig heeft.\n\nMet speciale dank aan %1$s.\nCana zou niet hetzelfde zijn zonder hun werk.</string>
     <string name="search_apps">Apps zoeken</string>
     <string name="auto_update_bloat_list">Bloatware lijst automatisch bijwerken</string>
     <string name="auto_update_bloat_list_description">Automatisch nieuwe versie van app bloat info ophalen. Dit garandeert up-to-date badges en app beschrijvingen.</string>
@@ -71,7 +71,7 @@
     <string name="import_preset">Voorkeursinstellingen importeren</string>
     <string name="import_preset_description">Importeer een voorkeursinstelling rechtstreeks van klembord of plak JSON tekst.</string>
     <string name="clipboard">Klembord</string>
-    <string name="import_preset_clipboard_description">Importeer voorkeursinstelling vanaf klembord. Zorg ervoor dat u een geldige Canta JSON-voorinstelling kopieert.</string>
+    <string name="import_preset_clipboard_description">Importeer voorkeursinstelling vanaf klembord. Zorg ervoor dat u een geldige Cana JSON-voorinstelling kopieert.</string>
     <string name="paste_preset_json">Plak JSON-voorinstelling</string>
     <string name="paste_preset_json_here">Plak JSON-voorinstelling hier ...</string>
     <string name="import_button">Importeren</string>
@@ -105,9 +105,9 @@
     <string name="install_shizuku">Shizuku app installeren</string>
     <string name="enable_usb_debugging">(Optional) Enable USB debugging</string>
     <string name="start_shizuku_service">Shizuku service starten</string>
-    <string name="grant_shizuku_permission_to_canta">Geef toestemming aan Canta in Shizuku</string>
+    <string name="grant_shizuku_permission_to_canta">Geef toestemming aan Cana in Shizuku</string>
     <string name="shizuku_required">Shizuku vereist</string>
-    <string name="shizuku_requirement_description">Canta gebruikt Shizuku om apps te verwijderen zonder root-toegang. Shizuku biedt een veilige manier om toegang te krijgen tot SDK's op systeemniveau.</string>
+    <string name="shizuku_requirement_description">Cana gebruikt Shizuku om apps te verwijderen zonder root-toegang. Shizuku biedt een veilige manier om toegang te krijgen tot SDK's op systeemniveau.</string>
     <string name="commits_url">Commits URL</string>
     <string name="commits_url_description">Waar commit info voor updates op te halen</string>
     <string name="advanced_settings">Geavanceerde instellingen</string>
@@ -117,7 +117,6 @@
     <string name="allow_unsafe_selections">Onveilige selecties toestaan</string>
     <string name="allow_unsafe_uninstalls_description">Toestaan dat apps gemarkeerd als onveilig worden geselecteerd (voorkeursinstellingen omzeilen dit altijd).</string>
     <string name="donate">Doneren</string>
-    <string name="canta_donate_request">Geniet je van Canta? Het is in mijn vrije tijd gebouwd met privacy in het achterhoofd - geen advertenties, geen tracking. Als je het nuttig vindt, overweeg dan de ontwikkeling ervan te ondersteunen!</string>
     <string name="success">Succes %1$s!</string>
     <string name="hide_success_dialog">Verberg succes dialoog</string>
     <string name="hide_success_dialog_description">Verbergt het succes dialoogvenster na deïnstalleren / opnieuw installeren.</string>
@@ -126,15 +125,15 @@
     <string name="require_auth_setting_desc">Authenticatie vereist om apps te verwijderen of opnieuw te installeren.</string>
     <string name="require_auth_setting">Verificatie vereist</string>
     <string name="device_user">Device user</string>
-    <string name="device_user_description">Which user or profile on the device Canta manages</string>
+    <string name="device_user_description">Which user or profile on the device Cana manages</string>
     <string name="select_device">Select device</string>
-    <string name="select_device_description">Choose which Android device Canta should manage. Enable USB debugging on the device and authorize this computer when prompted.</string>
+    <string name="select_device_description">Choose which Android device Cana should manage. Enable USB debugging on the device and authorize this computer when prompted.</string>
     <string name="no_devices_found">No devices found. Check the connection and try again.</string>
     <string name="refresh">Refresh</string>
     <string name="pick_device">Pick device</string>
     <string name="pick_device_description">Connect your Android device over USB, then pick it in the browser prompt. Enable USB debugging on the device and accept the authorization prompt on its screen.</string>
     <string name="webusb_not_supported_title">WebUSB is not supported</string>
-    <string name="webusb_not_supported_description">This browser cannot access USB devices. Open Canta in Chromium based browser (e.g. Chrome, Brave, Edge, Vivaldi) on a computer to connect your phone.</string>
+    <string name="webusb_not_supported_description">This browser cannot access USB devices. Open Cana in Chromium based browser (e.g. Chrome, Brave, Edge, Vivaldi) on a computer to connect your phone.</string>
     <string name="device_access_denied">Access to the USB device was denied. Unplug it and plug it back in, grant access again with "Pick device", and make sure no other program (such as adb) is using the device.</string>
     <string name="device_access_denied_linux">Access to the USB device was denied. On Linux, browsers need permission to open USB devices: install udev rules for your phone (e.g. the android-udev-rules package), then unplug it and plug it back in.</string>
     <string name="device_access_denied_windows">Access to the USB device was denied. On Windows, the phone's ADB interface needs a WinUSB driver: install it with Zadig, then unplug the phone and plug it back in.</string>
