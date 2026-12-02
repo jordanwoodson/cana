@@ -1,0 +1,77 @@
+package io.github.samolego.canta.data
+
+import io.github.samolego.canta.testing.MemoryStorage
+import io.github.samolego.canta.data.proto.CantaPresetProto
+import io.github.samolego.canta.data.proto.PresetsListProto
+import io.github.samolego.canta.ops.PresetPreview
+import io.github.samolego.canta.data.preset.CantaPresetData
+import io.github.samolego.canta.data.preset.CantaPresetStore
+import io.github.samolego.canta.data.preset.PresetImportResult
+import io.github.samolego.canta.data.preset.presetsStore
+import io.github.samolego.canta.data.preset.LockdownSettings
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.junit.Assert.*
+import org.junit.Test
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.protobuf.ProtoBuf
+import java.nio.file.Files
+
+@OptIn(ExperimentalSerializationApi::class)
+class PresetStoreTest {
+    @Test fun repeatedInitializationMigratesOnce() = runBlocking {
+        val legacy = CantaPresetProto(name = "Legacy", apps = listOf("old.app"))
+        val backing = MemoryStorage(ProtoBuf.encodeToByteArray(PresetsListProto.serializer(), PresetsListProto(listOf(legacy))))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val store = CantaPresetStore(presetsStore(backing))
+            val first = store.initialize(scope)
+            assertSame(first, store.initialize(scope))
+            val loaded = first.first { it.loaded }
+            assertTrue(loaded.presets.single().uuid.isNotEmpty())
+            assertEquals(setOf("old.app"), loaded.presets.single().apps)
+            assertEquals(1, backing.writes)
+        } finally { scope.cancel() }
+    }
+
+    @Test fun cancelDoesNotWriteAndConfirmationPersistsExactlyTheReviewedRevision() = runBlocking {
+        val directory = Files.createTempDirectory("cana-preset").toFile()
+        val job = SupervisorJob()
+        val reopenedJob = SupervisorJob()
+        try {
+            val file = directory.resolve("presets.pb")
+            val store = CantaPresetStore(presetsStore(FileAppStorage(file)))
+            val original = CantaPresetData("Before", "Saved", 10, setOf("old.app"), uuid = "same-id")
+            assertTrue(store.savePreset(original))
+            val imported = original.copy(name = "After", apps = setOf("new.app"), profileKind = "WORK",
+                lockdown = listOf(LockdownSettings("privacy.app", denyMetered = true, blockNetwork = true)))
+            val review = PresetPreview.reviewImport(imported, store.presetsFlow.first(), emptyList())
+            assertEquals(original, store.presetsFlow.first().single())
+            assertEquals(PresetImportResult.SAVED, store.saveReviewedImport(review))
+            job.cancelAndJoin()
+            val reopened = CantaPresetStore(presetsStore(FileAppStorage(file)))
+            assertEquals(imported, reopened.presetsFlow.first().single())
+        } finally { job.cancelAndJoin(); reopenedJob.cancelAndJoin(); directory.deleteRecursively() }
+    }
+
+    @Test fun changedSavedPresetRequiresAnotherReviewInsteadOfBeingOverwritten() = runBlocking {
+        val store = CantaPresetStore(presetsStore(MemoryStorage()))
+        val original = CantaPresetData("Original", "", 1, setOf("old.app"), uuid = "same-id")
+        assertTrue(store.savePreset(original))
+        val review = PresetPreview.reviewImport(original.copy(apps = setOf("new.app")), listOf(original), emptyList())
+        val concurrentEdit = original.copy(description = "Edited after review")
+        assertTrue(store.updatePreset(original, concurrentEdit))
+        assertEquals(PresetImportResult.REVIEW_CHANGED, store.saveReviewedImport(review))
+        assertEquals(concurrentEdit, store.presetsFlow.first().single())
+    }
+
+    @Test fun newIdentityCollisionAfterReviewIsNeverSilentlyDuplicated() = runBlocking {
+        val store = CantaPresetStore(presetsStore(MemoryStorage()))
+        val imported = CantaPresetData("Import", "", 1, setOf("new.app"), uuid = "same-id")
+        val review = PresetPreview.reviewImport(imported, emptyList(), emptyList())
+        val concurrent = imported.copy(name = "Other preset")
+        assertTrue(store.savePreset(concurrent))
+        assertEquals(PresetImportResult.REVIEW_CHANGED, store.saveReviewedImport(review))
+        assertEquals(concurrent, store.presetsFlow.first().single())
+    }
+}

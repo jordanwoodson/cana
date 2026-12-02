@@ -29,7 +29,17 @@ data class AppSettingsProto(
     @ProtoNumber(7) val allowUnsafeUninstalls: Boolean = false,
     @ProtoNumber(8) val hideSuccessDialog: Boolean = false,
     @ProtoNumber(9) val authEnabled: Boolean = false,
-    // 10 (disable_adb_helper) was used by development builds: never reuse it.
+    // Cana's fields. Upstream used 10 for disable_adb_helper in development
+    // builds of its own app id; Cana's numbering comes from its 3.2.2 releases.
+    @ProtoNumber(10) val bloatEtag: String = "",
+    @ProtoNumber(11) val bloatLastCheckedMs: Long = 0,
+    @ProtoNumber(12) val bloatUnmeteredOnly: Boolean = false,
+    @ProtoNumber(13) val bloatCacheUrl: String = "",
+    @ProtoNumber(14) val trackerListUrl: String = "",
+    /** Legacy preference kept for data compatibility; Cana always uses Dracula. */
+    @ProtoNumber(15) val useDynamicColor: Boolean = false,
+    @ProtoNumber(16) val listSourceMigrated: Boolean = false,
+    @ProtoNumber(17) val settingsRecoveryRequired: Boolean = false,
 )
 
 @Serializable
@@ -40,6 +50,18 @@ data class CantaPresetProto(
     @ProtoNumber(4) val apps: List<String> = emptyList(),
     @ProtoNumber(5) val version: String = "",
     @ProtoNumber(6) val uuid: String = "",
+    @ProtoNumber(7) val lockdown: List<PresetLockdownProto> = emptyList(),
+    /** proto3 `optional`: null when the preset applies to any kind of profile. */
+    @ProtoNumber(8) val profileKind: String? = null,
+)
+
+@Serializable
+data class PresetLockdownProto(
+    @ProtoNumber(1) val packageName: String = "",
+    @ProtoNumber(2) val revokePermissions: Boolean = false,
+    @ProtoNumber(3) val restrictBackground: Boolean = false,
+    @ProtoNumber(4) val denyMetered: Boolean = false,
+    @ProtoNumber(5) val blockNetwork: Boolean = false,
 )
 
 @Serializable

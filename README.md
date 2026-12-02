@@ -158,5 +158,5 @@ The Open C artwork and export instructions live in [assets/branding](assets/bran
 [LGPL-3.0](LICENSE), same as Canta.
 
 The bundled Android Debloat List data is licensed under
-[AGPL-3.0-or-later](app/src/main/assets/ADL-LICENSE.txt); its source revision and
-attribution are in [ADL-NOTICE.txt](app/src/main/assets/ADL-NOTICE.txt).
+[AGPL-3.0-or-later](androidApp/src/main/assets/ADL-LICENSE.txt); its source revision and
+attribution are in [ADL-NOTICE.txt](androidApp/src/main/assets/ADL-NOTICE.txt).

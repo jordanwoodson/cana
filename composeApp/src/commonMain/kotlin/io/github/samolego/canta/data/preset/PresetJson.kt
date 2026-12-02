@@ -6,77 +6,92 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
-private val presetJson = Json { prettyPrint = true }
-
-fun exportPresetToJson(preset: CantaPresetData): String {
-    val json =
-        buildJsonObject {
-            put("name", preset.name)
-            put("description", preset.description)
-            put("createdDate", preset.createdDate)
-            put("version", preset.version)
-            put(
-                "apps",
-                buildJsonArray {
-                    preset.apps.sorted().forEach { add(JsonPrimitive(it)) }
-                }
-            )
-        }
-    return presetJson.encodeToString(JsonObject.serializer(), json)
-}
+@OptIn(ExperimentalSerializationApi::class)
+private val presetJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
 /**
- * Import a preset from a JSON string. Supports:
- *  - New format: `{ "apps": ["pkg1", "pkg2"] }`
- *  - Legacy format: `{ "apps": [ { "packageName": "pkg1" } ] }`
- * Package names that do not pass [packageExists] are dropped.
+ * Presets shared as JSON files. Imports are untrusted: package names end up
+ * in shell commands, so anything malformed rejects the whole file.
  */
-suspend fun importPresetFromJson(
-    jsonString: String,
-    packageExists: suspend (String) -> Boolean = { true }
-): CantaPresetData? {
-    return try {
-        val root = presetJson.parseToJsonElement(jsonString).jsonObject
-        val apps = mutableSetOf<String>()
-        val appsElement = root["apps"] ?: return null
-        val appsArray = appsElement.jsonArray
+object PresetJson {
+    fun encode(preset: CantaPresetData): String = presetJson.encodeToString(JsonObject.serializer(), buildJsonObject {
+        put("name", preset.name)
+        put("description", preset.description)
+        put("createdDate", preset.createdDate)
+        put("version", preset.version)
+        put("apps", JsonArray(preset.apps.map(::JsonPrimitive)))
+        if (preset.uuid.isNotBlank()) put("uuid", preset.uuid)
+        preset.profileKind?.let { put("profileKind", it) }
+        if (preset.lockdown.isNotEmpty()) put("lockdown", buildJsonArray {
+            preset.lockdown.forEach { entry -> add(buildJsonObject {
+                put("packageName", entry.packageName)
+                put("revokePermissions", entry.revokePermissions)
+                put("restrictBackground", entry.restrictBackground)
+                put("denyMetered", entry.denyMetered)
+                put("blockNetwork", entry.blockNetwork)
+            }) }
+        })
+    })
 
-        for (element in appsArray) {
-            val packageName =
-                try {
-                    // New format: array of package-name strings
-                    element.jsonPrimitive.content
-                } catch (e: Exception) {
-                    // Legacy format: array of { "packageName": "..." } objects
-                    element.jsonObject["packageName"]?.jsonPrimitive?.content
-                }
-            // Imported presets are untrusted: package names end up in shell commands.
-            if (packageName == null || !isValidPackageName(packageName) || !packageExists(packageName)) continue
-            apps.add(packageName)
+    /** Reads a preset; throws [IllegalArgumentException] (or a JSON error) when it isn't a valid one. */
+    fun decode(value: String): CantaPresetData {
+        require(value.length <= 2_000_000)
+        val json = Json.parseToJsonElement(value).jsonObject
+        val apps = requireNotNull(json["apps"]) { "No apps" }.jsonArray
+        require(apps.size <= 5000)
+        fun packageName(name: String): String {
+            require(name.length <= 256 && isValidPackageName(name)) { "Invalid package name" }
+            return name
         }
-
-        CantaPresetData(
-            name = root["name"]?.jsonPrimitive?.content ?: return null,
-            description = root["description"]?.jsonPrimitive?.content ?: "",
-            createdDate = root["createdDate"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
-            apps = apps,
-            version = root["version"]?.jsonPrimitive?.content ?: "1.0",
-            uuid = generateUuid()
+        // Current files list names; older ones list {"packageName": ...} objects.
+        val removed = apps.map { entry ->
+            packageName(if (entry is JsonObject) entry.string("packageName")!! else entry.text()!!)
+        }.toSet()
+        val lockdown = (json["lockdown"]?.takeUnless { it is JsonNull }?.jsonArray ?: JsonArray(emptyList()))
+        require(lockdown.size <= 5000)
+        val settings = lockdown.map { element -> element.jsonObject.let {
+            LockdownSettings(packageName(it.string("packageName")!!), it.flag("revokePermissions"),
+                it.flag("restrictBackground"), it.flag("denyMetered"), it.flag("blockNetwork"))
+        } }
+        require(settings.map { it.packageName }.distinct().size == settings.size)
+        require(settings.none { it.packageName in removed }) { "A removed app cannot also be locked down" }
+        return CantaPresetData(
+            name = json.string("name")!!.also { require(it.isNotBlank() && it.length <= 256) },
+            description = json.string("description") ?: "",
+            createdDate = (json["createdDate"] as? JsonPrimitive)?.let { it.longOrNull ?: it.content.toLongOrNull() } ?: 0,
+            apps = removed,
+            version = json.string("version") ?: "1.0",
+            uuid = json.string("uuid")?.takeIf { it.isNotBlank() }
+                ?.also { require(it.length <= 128 && Regex("[A-Za-z0-9_-]+").matches(it)) }
+                ?: generateUuid(),
+            lockdown = settings,
+            profileKind = json.string("profileKind")?.takeIf { it.isNotBlank() }
+                ?.also { require(it.length <= 64 && Regex("[A-Z_]+").matches(it)) },
         )
-    } catch (_: Exception) {
-        null
     }
+
+    private fun JsonElement.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+    private fun JsonObject.string(key: String): String? = get(key)?.let { element ->
+        if (element is JsonNull) null else requireNotNull(element.text()) { "$key must be text" }
+    }
+    private fun JsonObject.flag(key: String): Boolean = (get(key) as? JsonPrimitive)?.booleanOrNull ?: false
 }
 
 private val PRESET_DATE_FORMAT = LocalDateTime.Format {

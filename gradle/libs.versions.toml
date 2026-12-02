@@ -1,4 +1,8 @@
 [versions]
+# The androidx Compose UI release that Compose Multiplatform uses; for UI tests.
+androidxComposeUi = "1.12.1"
+androidxTestJunit = "1.3.0"
+espressoCore = "3.7.0"
 # Build
 agp = "9.4.1"
 kotlin = "2.4.21"
@@ -24,6 +28,11 @@ fragment = "1.9.1"
 hiddenapibypass = "6.2"
 shizuku = "13.1.5"
 robolectric = "4.17"
+coil = "3.4.0"
+window = "1.5.1"
+androidJson = "0.0.20131108.vaadin1"
+# The OkHttp release ktor-client-okhttp uses; MockWebServer needs the same one.
+mockwebserver = "5.5.1"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -35,6 +44,18 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 [libraries]
+compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version = "1.7.3" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "androidxComposeUi" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidxComposeUi" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
+androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCore" }
+compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
+androidx-window = { module = "androidx.window:window", version.ref = "window" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+# Android's org.json for host tests (the android.jar stub has none).
+android-json = { module = "com.vaadin.external.google:android-json", version.ref = "androidJson" }
+mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "mockwebserver" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

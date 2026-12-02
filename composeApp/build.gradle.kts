@@ -47,6 +47,8 @@ val generateBuildInfo = tasks.register<GenerateBuildInfo>("generateBuildInfo") {
 compose {
     resources {
         packageOfResClass = "io.github.samolego.canta.generated.resources"
+        // The app's device tests (in :androidApp) look up the UI's strings.
+        publicResClass = true
     }
 }
 
@@ -102,8 +104,14 @@ kotlin {
         }
         named("androidHostTest").dependencies {
             implementation(libs.robolectric)
+            implementation(libs.android.json)
+            implementation(libs.mockwebserver)
         }
         androidMain.dependencies {
+            compileOnly(project(":hiddenApiStubs"))
+            implementation(libs.coil.compose)
+            implementation(libs.compose.ui.tooling.preview)
+            implementation(libs.androidx.window)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.biometric)

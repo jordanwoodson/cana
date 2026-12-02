@@ -29,6 +29,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = providers.gradleProperty("version_code").get().toInt()
         versionName = providers.gradleProperty("version_name").get()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -124,4 +125,19 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment)
+
+    // The device tests drive :composeApp's engine and UI directly.
+    androidTestImplementation(libs.shizuku.api)
+    androidTestImplementation(libs.hiddenapibypass)
+    androidTestCompileOnly(project(":hiddenApiStubs"))
+    androidTestImplementation(libs.coil.compose)
+    androidTestImplementation(libs.compose.components.resources)
+    androidTestImplementation(libs.compose.material.icons.extended)
+    androidTestImplementation(libs.kotlinx.coroutines.core)
+    androidTestImplementation(libs.kotlinx.serialization.json)
+    androidTestImplementation(libs.kotlinx.serialization.protobuf)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cana's own strings, in English only (not part of upstream's Crowdin project). -->
+<resources>
+    <string name="app_overview">Overview</string>
+    <string name="app_version_short">v%1$s (%2$d)</string>
+    <string name="copy_package_name">Copy package name</string>
+    <string name="app_state_disabled">Disabled</string>
+    <string name="app_state_suspended">Suspended</string>
+    <string name="about_this_app">About this app</string>
+    <string name="app_needed_by">Needed by: %1$s</string>
+    <string name="open_android_settings">Open in Android settings</string>
+    <string name="about_tracker_scanning">About tracker scanning</string>
+    <plurals name="detail_tracker_summary"><item quantity="one">%1$d tracker signature in %2$s classes</item><item quantity="other">%1$d tracker signatures in %2$s classes</item></plurals>
+    <plurals name="component_disabled_result"><item quantity="one">Disabled %1$d component</item><item quantity="other">Disabled %1$d components</item></plurals>
+    <plurals name="component_enabled_result"><item quantity="one">Enabled %1$d component</item><item quantity="other">Enabled %1$d components</item></plurals>
+    <plurals name="component_undo_result"><item quantity="one">Undid %1$d component change</item><item quantity="other">Undid %1$d component changes</item></plurals>
+    <string name="component_change_failed">Some component changes failed</string>
+    <string name="component_change_verify">Some component changes need verification</string>
+    <string name="app_target_unavailable">This app is unavailable in this profile. Refresh the app list to check its current state.</string>
+    <string name="app_settings_unavailable">Android could not open Settings for this profile. Check that the profile is unlocked and Shizuku is connected.</string>
+    <string name="app_removed_sections">Restore this app in this profile to inspect its privacy controls and components.</string>
+    <string name="app_select_description">Select %1$s</string>
+    <string name="app_deselect_description">Deselect %1$s</string>
+</resources>

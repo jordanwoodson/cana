@@ -1,7 +1,9 @@
 package io.github.samolego.canta.data
 
 import io.github.samolego.canta.data.proto.AppSettingsProto
-import io.github.samolego.canta.data.proto.ProtoBlobStore
+import io.github.samolego.canta.data.proto.ProtoSerializer
+import io.github.samolego.canta.data.store.DurableStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -31,22 +33,13 @@ class FileAppStorageTest {
     @Test
     fun storeUpdatesThroughRealFilesSurviveReload() = runTest {
         val file = directory.resolve("settings.pb")
-        val store = ProtoBlobStore(
-            FileAppStorage(file),
-            AppSettingsProto.serializer(),
-            AppSettingsProto(),
-            "test"
-        )
+        val serializer = ProtoSerializer(AppSettingsProto.serializer(), AppSettingsProto(), "test")
+        val store = DurableStore(FileAppStorage(file), serializer)
 
-        (1..20).map { async { store.update { it.copy(latestBloatCommitHash = it.latestBloatCommitHash + "x") } } }.awaitAll()
+        (1..20).map { async { store.updateData { it.copy(latestBloatCommitHash = it.latestBloatCommitHash + "x") } } }.awaitAll()
 
-        val reloaded = ProtoBlobStore(
-            FileAppStorage(file),
-            AppSettingsProto.serializer(),
-            AppSettingsProto(),
-            "test"
-        )
-        assertEquals(20, reloaded.state.value.latestBloatCommitHash.length)
+        val reloaded = DurableStore(FileAppStorage(file), serializer)
+        assertEquals(20, reloaded.data.first().latestBloatCommitHash.length)
         assertTrue(directory.list()!!.none { it.endsWith(".tmp") })
     }
 }

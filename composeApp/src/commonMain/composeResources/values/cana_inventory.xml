@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cana's own strings, in English only (not part of upstream's Crowdin project). -->
+<resources>
+    <string name="allow_unsafe_removal">Allow removal of Unsafe apps</string>
+    <string name="allow_unsafe_removal_description">Allow reviewed removal of apps marked Unsafe, including preset actions. These apps can affect essential device functions.</string>
+    <string name="tab_removed">Removed</string>
+    <plurals name="tab_installed_count">
+        <item quantity="one">Installed · %1$d</item>
+        <item quantity="other">Installed · %1$d</item>
+    </plurals>
+    <plurals name="tab_removed_count">
+        <item quantity="one">Removed · %1$d</item>
+        <item quantity="other">Removed · %1$d</item>
+    </plurals>
+    <string name="filter_any">Any</string>
+    <string name="filter_user">User apps</string>
+    <string name="filter_unclassified">Unclassified</string>
+    <string name="filter_disabled">Disabled</string>
+    <string name="risk_recommended">Recommended</string>
+    <string name="risk_advanced">Advanced</string>
+    <string name="risk_expert">Expert</string>
+    <string name="risk_unsafe">Unsafe</string>
+    <string name="risk_system">System</string>
+    <string name="filters_title">Filters and saved views</string>
+    <string name="filter_sort">Sort order</string>
+    <string name="filter_scope">Scope</string>
+    <string name="scope_all">All</string>
+    <string name="scope_system">System</string>
+    <string name="scope_user">User</string>
+    <string name="scope_system_apps">System apps</string>
+    <string name="scope_user_apps">User apps</string>
+    <string name="sort_short_name">Name</string>
+    <string name="sort_short_size">Size</string>
+    <string name="sort_short_last_used">Last used</string>
+    <string name="sort_short_trackers">Trackers</string>
+    <string name="save_current_view">Save current view</string>
+    <string name="delete_saved_view_title">Delete saved view?</string>
+    <string name="delete_saved_view_message">Delete “%1$s”? This only removes the saved view.</string>
+    <string name="risk_levels_explain">What do the risk levels mean?</string>
+    <string name="clear">Clear</string>
+    <plurals name="show_app_count"><item quantity="one">Show %1$d app</item><item quantity="other">Show %1$d apps</item></plurals>
+    <string name="filter_state">App state</string>
+    <string name="filter_risk">Removal risk</string>
+    <string name="filter_category">Category</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="remove_filter">Remove %1$s filter</string>
+    <string name="collection_filter">Saved collection</string>
+    <string name="saved_views">Saved views</string>
+    <string name="save_view">Save this view</string>
+    <string name="saved_view_name">View name</string>
+    <string name="saved_view_profile">Only this profile</string>
+    <string name="saved_view_collection">Include selected apps as a collection</string>
+    <string name="saved_view_delete">Delete saved view %1$s</string>
+    <string name="saved_views_empty">Save filters or a collection of selected apps to return to it later.</string>
+    <string name="review_selection">Review selection</string>
+    <string name="clear_selection">Clear selection</string>
+    <plurals name="selection_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="selection_hidden_short">%1$d selected · %2$d hidden</string>
+    <string name="selection_more_actions">More actions</string>
+    <string name="selection_reversible">Reversible</string>
+    <string name="selection_removes_app">Removes app</string>
+    <plurals name="visible_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="selected_visible_count">
+        <item quantity="one">%1$d of %2$d selected</item>
+        <item quantity="other">%1$d of %2$d selected</item>
+    </plurals>
+    <string name="selected_unavailable">Selected app is no longer available in this profile</string>
+    <string name="inventory_retry">Retry</string>
+    <string name="inventory_empty">No apps in this profile.</string>
+    <string name="inventory_empty_title">Nothing here yet</string>
+    <string name="inventory_no_matches_title">No matches</string>
+    <string name="inventory_unavailable_title">Apps unavailable</string>
+    <string name="leftover_update_chip">Leftover update</string>
+    <string name="inventory_empty_removed">No removed apps in this profile.</string>
+    <string name="inventory_no_matches">No apps match this view.</string>
+    <string name="inventory_unavailable">Apps could not be refreshed. Check the connection and profile access, then retry.</string>
+    <string name="inventory_disconnected">Shizuku is disconnected. Connect it to manage this profile.</string>
+    <string name="inventory_refreshing">Refreshing recommendations…</string>
+    <string name="search_action">Search</string>
+    <string name="clear_search_action">Clear search</string>
+    <string name="filters_action">Filters</string>
+    <string name="more_options_action">More options</string>
+    <string name="saved_views_unavailable">Saved views could not be read. Your saved data has been preserved.</string>
+</resources>

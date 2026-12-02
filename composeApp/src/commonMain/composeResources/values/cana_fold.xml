@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cana's own strings, in English only (not part of upstream's Crowdin project). -->
+<resources>
+    <!-- Shown beside the app list on an unfolded device while no page is open there. -->
+    <string name="fold_companion_title">Select an app</string>
+    <string name="fold_companion_body">Its details open on this side of the fold. History, presets and settings open here too.</string>
+</resources>

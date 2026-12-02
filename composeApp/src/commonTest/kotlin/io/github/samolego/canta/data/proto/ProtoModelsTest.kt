@@ -45,13 +45,6 @@ class ProtoModelsTest {
     }
 
     @Test
-    fun retiredFieldTenIsIgnored() {
-        // disable_adb_helper (10) = true, written by development builds
-        assertEquals(AppSettingsProto(), ProtoBuf.decodeFromByteArray(AppSettingsProto.serializer(), bytes(0x50, 0x01)))
-    }
-
-
-    @Test
     fun decodesLegacyPresets() {
         assertEquals(presets, ProtoBuf.decodeFromByteArray(PresetsListProto.serializer(), presetsBytes))
     }

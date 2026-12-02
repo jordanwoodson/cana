@@ -3,6 +3,7 @@ package io.github.samolego.canta.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -24,7 +25,16 @@ class FileAppStorage(
                 .apply { mkdirs() }
             // A fresh temp file per write, so concurrent writers never share one.
             val tmp = File.createTempFile(file.name, ".tmp", directory)
-            tmp.writeBytes(content)
+            try {
+                FileOutputStream(tmp).use { stream ->
+                    stream.write(content)
+                    // Durable before it replaces the old file: journals are written ahead of changes.
+                    stream.fd.sync()
+                }
+            } catch (e: Exception) {
+                tmp.delete()
+                throw e
+            }
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }
     }
