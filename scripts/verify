@@ -1,0 +1,282 @@
+#!/usr/bin/env bash
+# verify: run Gradle quietly and print only the result.
+#
+# Coding agents: run this instead of raw ./gradlew, so that only the result reaches your context
+# and not thousands of lines of build output. The full output is in the log file named on the
+# last line (the newest one is also build/verify/latest.log); read or grep that file only when the
+# summary is not enough.
+#
+#   scripts/verify                   run this repo's check before pushing (DEFAULT_TASKS below)
+#   scripts/verify <gradle args...>  run those instead, for example one task, or one test class:
+#                                    scripts/verify <unit test task> --tests '*.SomeTest'
+#
+# On success it prints at most 6 lines: what ran and how long it took, unit-test totals, the lint
+# summary, the APKs built and the log path. On failure it prints at most 60: the failed tasks,
+# compiler errors, failed tests with the first line of their message, lint errors, Gradle's
+# "What went wrong" block and the log path. The exit status is Gradle's.
+#
+# It runs ./gradlew --console=plain from the repository root whatever the current directory,
+# leaves the environment (ANDROID_SERIAL included) untouched, and keeps the last 10 logs in
+# build/verify/. The same script is used in several repositories: only the two lines below differ.
+
+# Cana's check before pushing (AGENTS.md):
+DEFAULT_TASKS=(:composeApp:testAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest)
+
+set -u
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 2
+cd -- "$root" || exit 2
+if [ ! -x ./gradlew ]; then
+  echo "verify: no executable gradlew in $root"
+  exit 2
+fi
+if [ $# -gt 0 ]; then args=("$@"); else args=("${DEFAULT_TASKS[@]}"); fi
+
+keep_logs=10
+logdir=$root/build/verify
+mkdir -p -- "$logdir" || exit 2
+log=$logdir/verify-$(date +%Y%m%d-%H%M%S)-$$.log
+marker=$logdir/.start-$$
+trap 'rm -f -- "$marker"' EXIT
+: >"$marker" || exit 2
+ln -sfn -- "${log##*/}" "$logdir/latest.log"
+
+start=$SECONDS
+duration() {
+  local s=$((SECONDS - start))
+  if [ "$s" -ge 60 ]; then printf '%dm%02ds' $((s / 60)) $((s % 60)); else printf '%ds' "$s"; fi
+}
+
+# Gradle runs in the background so that an interrupt can stop it and still name the log.
+./gradlew --console=plain "${args[@]}" >"$log" 2>&1 </dev/null &
+pid=$!
+interrupted() {
+  kill -TERM "$pid" 2>/dev/null
+  wait "$pid" 2>/dev/null
+  echo "verify: interrupted after $(duration); log: $log"
+  exit "$1"
+}
+trap 'interrupted 130' INT
+trap 'interrupted 143' TERM
+wait "$pid"
+status=$?
+trap - INT TERM
+
+set -- "$logdir"/verify-*.log
+while [ $# -gt "$keep_logs" ]; do rm -f -- "$1"; shift; done
+
+# Paths in the summary are relative to the repository root, except the log and the APKs.
+strip_root() {
+  VERIFY_ROOT=$root awk '{
+    p = ENVIRON["VERIFY_ROOT"] "/"; u = "file://" p
+    while ((i = index($0, u)) > 0) $0 = substr($0, 1, i - 1) substr($0, i + length(u))
+    while ((i = index($0, p)) > 0) $0 = substr($0, 1, i - 1) substr($0, i + length(p))
+    print
+  }'
+}
+
+lcfirst() { printf '%s%s' "$(printf '%s' "${1:0:1}" | tr '[:upper:]' '[:lower:]')" "${1:1}"; }
+
+# Module directory of a Gradle project path (:a:b -> a/b), assuming the default layout.
+project_dir() {
+  local d=${1#:}
+  d=${d//://}
+  printf '%s' "${d:-.}"
+}
+
+# "> Task :app:lintRelease UP-TO-DATE" -> ":app:lintRelease UP-TO-DATE"
+tasks=$(sed -n 's/^> Task \(:.*\)$/\1/p' "$log")
+
+# Test results and lint reports written by this run.
+xml_files=()
+lint_reports=()
+while IFS= read -r f; do
+  case $f in
+    */build/test-results/*) xml_files+=("$f") ;;
+    ?*) lint_reports+=("$f") ;;
+  esac
+done < <(find . -type d \( -name '.?*' -o -path '*/build/intermediates' -o -path '*/build/generated' \
+  -o -path '*/build/tmp' -o -path '*/build/outputs' -o -path '*/build/kotlin' \) -prune \
+  -o -type f -newer "$marker" \( -path '*/build/test-results/*/TEST-*.xml' \
+  -o -path '*/build/reports/lint-results-*.txt' \) -print 2>/dev/null)
+
+# "tests failures skipped classes" over this run's JUnit XML.
+test_totals() {
+  awk 'function attr(n) {
+         if (match($0, " " n "=\"[0-9]+\"")) return substr($0, RSTART + length(n) + 3, RLENGTH - length(n) - 4) + 0
+         return 0
+       }
+       FNR == 1 { body = 0 }
+       !body && /<testsuite / { body = 1; t += attr("tests"); f += attr("failures") + attr("errors"); s += attr("skipped"); c++ }
+       END { print t + 0, f + 0, s + 0, c + 0 }' "${xml_files[@]}"
+}
+
+out=""
+say() { out+="$*"$'\n'; }
+
+# Prints $out, at most $1 lines of it, then the log path.
+emit() {
+  printf '%s' "$out" | awk -v max="$1" '
+    { if (length($0) > 300) $0 = substr($0, 1, 297) "..." }
+    NR < max { print; next }
+    NR == max { last = $0 }
+    END { if (NR == max) print last; else if (NR > max) print "... (" NR - max + 1 " more lines in the log)" }'
+  echo "log: $log"
+}
+
+if [ "$status" -eq 0 ]; then
+  say "verify: OK in $(duration): ./gradlew ${args[*]}"
+
+  if [ ${#xml_files[@]} -gt 0 ]; then
+    read -r t f s c < <(test_totals)
+    say "tests: $((t - f - s)) passed, $f failed, $s skipped ($c class$([ "$c" -eq 1 ] || echo es))"
+  else
+    test_outcomes=$(printf '%s\n' "$tasks" | awk '{ n = $1; sub(/.*:/, "", n) }
+      n ~ /^test([A-Z].*)?$/ && n != "testClasses" { print $2 }')
+    if printf '%s\n' "$test_outcomes" | grep -q 'UP-TO-DATE'; then
+      say "tests: UP-TO-DATE, not re-run"
+    elif [ -n "$test_outcomes" ]; then
+      say "tests: none ran"
+    fi
+  fi
+
+  lint=""
+  while read -r task _; do
+    name=${task##*:}
+    case $name in lintReport[A-Z]*) ;; *) continue ;; esac
+    variant=${name#lintReport}
+    report=$(project_dir "${task%:*}")/build/reports/lint-results-$(lcfirst "$variant").txt
+    [ -f "$report" ] || continue
+    lint+="${lint:+; }${task%:*}:lint$variant: $(awk 'NF { l = $0 } END { print l }' "$report")"
+  done <<<"$tasks"
+  [ -n "$lint" ] && say "lint $lint"
+
+  apks=()
+  while read -r task _; do
+    name=${task##*:}
+    case $name in assemble*) ;; *) continue ;; esac
+    suffix=${name#assemble}
+    dir=$(project_dir "${task%:*}")/build/outputs/apk
+    [ -d "$dir" ] || continue
+    while IFS= read -r meta; do
+      variant=$(sed -n 's/.*"variantName": *"\([^"]*\)".*/\1/p' "$meta")
+      case $variant in "$(lcfirst "$suffix")" | *"$suffix") ;; *) continue ;; esac
+      while IFS= read -r file; do
+        apk=${meta%/*}/$file
+        [ -f "$apk" ] || continue
+        case " ${apks[*]-} " in *" $apk "*) continue ;; esac
+        apks+=("$apk")
+      done < <(sed -n 's/.*"outputFile": *"\([^"]*\)".*/\1/p' "$meta")
+    done < <(find "$dir" -name output-metadata.json 2>/dev/null | sort)
+  done <<<"$tasks"
+  if [ ${#apks[@]} -gt 0 ]; then
+    lines=$(printf '%s' "$out" | wc -l)
+    apk_list=""
+    for apk in "${apks[@]}"; do
+      size=$(awk -v b="$(wc -c <"$apk")" 'BEGIN { printf "%.1f MB", b / 1048576 }')
+      apk_list+="${apk#./} ($size)"$'\n'
+    done
+    if [ $((lines + ${#apks[@]})) -le 5 ]; then
+      while IFS= read -r line; do [ -n "$line" ] && say "apk: $root/$line"; done <<<"$apk_list"
+    else
+      say "apks in $root: $(printf '%s' "$apk_list" | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')"
+    fi
+  fi
+
+  emit 5
+  exit 0
+fi
+
+say "verify: FAILED (exit $status) after $(duration): ./gradlew ${args[*]}"
+failed=$(printf '%s\n' "$tasks" | awk '$NF == "FAILED" { printf "%s%s", sep, $1; sep = " " }')
+say "failed tasks: ${failed:-none}"
+
+# Kotlin errors (e: ...) and javac errors with their detail lines, at most 18 lines.
+section=$(awk '
+  /^e: / { if (!seen[$0]++) print; java = 0; next }
+  /^[^ \t].*\.java:[0-9]+: error: / { print; java = 4; next }
+  java > 0 {
+    if ($0 ~ /: (error|warning): / || $0 ~ /^[0-9]+ (error|warning)s?$/ || $0 ~ /^> Task /) { java = 0; next }
+    java--
+    if ($0 !~ /^[ \t]*\^[ \t]*$/) print "    " $0
+  }' "$log" | strip_root)
+if [ -n "$section" ]; then
+  say "compiler errors:"
+  say "$(printf '%s\n' "$section" | awk 'NR <= 18 { print "  " $0 } END { if (NR > 18) print "  ... " NR - 18 " more lines in the log" }')"
+fi
+
+# Failed tests from this run's JUnit XML: class > method (File.kt:line): first line of the message.
+if [ ${#xml_files[@]} -gt 0 ]; then
+  read -r t f s c < <(test_totals)
+  if [ "$f" -gt 0 ]; then
+    say "failed tests ($f of $t):"
+    say "$(awk '
+      function attr(n) {
+        if (match($0, " " n "=\"[^\"]*\"")) return substr($0, RSTART + length(n) + 3, RLENGTH - length(n) - 4)
+        return ""
+      }
+      function unescape(s) {
+        gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s); gsub(/&quot;/, "\"", s); gsub(/&apos;/, "'\''", s)
+        gsub(/&#10;|&#13;|&#9;/, " ", s); gsub(/&amp;/, "\\&", s)
+        return s
+      }
+      function report(   c) {
+        c = cls; sub(/.*\./, "", c)
+        if (++n <= 10) print "  " c " > " name (loc != "" ? " (" loc ")" : "") ": " unescape(msg)
+        open = 0
+      }
+      FNR == 1 { open = 0; body = 1 }
+      /<system-(out|err)>/ { body = 0 }
+      !body { next }
+      /<testcase / { if (open) report(); name = unescape(attr("name")); cls = unescape(attr("classname")); next }
+      !open && /<(failure|error)[^>]*\/>/ { msg = attr("message"); loc = ""; report(); next }
+      !open && /<(failure|error)[ >]/ {
+        line = $0
+        if (sub(/^.*<(failure|error)( [a-zA-Z]+="[^"]*")*>/, "", line) && line != "") msg = line
+        else msg = attr("message")
+        open = 1; loc = ""
+        if ($0 ~ /<\/(failure|error)>/) { sub(/<\/(failure|error)>.*/, "", msg); report() }
+        next
+      }
+      open && loc == "" && index($0, "at " cls) && match($0, /\([^()]*:[0-9]+\)/) { loc = substr($0, RSTART + 1, RLENGTH - 2) }
+      open && /<\/(failure|error)>/ { report() }
+      END { if (n > 10) print "  ... " n - 10 " more in the log" }' "${xml_files[@]}")"
+  fi
+fi
+
+# Lint errors from the reports this run wrote, and from those Gradle named in the log.
+while IFS= read -r f; do
+  [ -f "$f" ] && lint_reports+=("$f")
+done < <(awk 'prev ~ /The full lint text report is located at:/ { sub(/^[ \t]+/, ""); print } { prev = $0 }' "$log")
+if [ ${#lint_reports[@]} -gt 0 ]; then
+  section=$(grep -h -E ': (Error|Fatal): ' "${lint_reports[@]}" | strip_root | awk '!seen[$0]++')
+  if [ -n "$section" ]; then
+    say "lint errors:"
+    say "$(printf '%s\n' "$section" | awk 'NR <= 8 { print "  " $0 } END { if (NR > 8) print "  ... " NR - 8 " more in the lint report" }')"
+  fi
+fi
+
+# Gradle's own explanation: the "* Where:" and "* What went wrong:" blocks, at most 8 lines each
+# and 16 in all, without lint's baseline advice, its stack traces and its copy of the first lint
+# error (listed above).
+section=$(awk '
+  function flush() { if (more) print "  ... " more " more line" (more > 1 ? "s" : "") " in the log"; more = 0 }
+  /^\* (Where|What went wrong):/ { flush(); on = 1; skip = 0; n = 1; print; next }
+  /^\* / || /^BUILD FAILED/ || /^[0-9]+: Task failed/ { flush(); on = 0 }
+  !on || !NF || /^[-=]+$/ { next }
+  /Fix the issues identified by lint, or create a baseline/ { skip = 1; next }
+  skip == 1 { if ($0 ~ /For more details, see https:\/\/developer\.android\.com\/studio\/write\/lint/) skip = 0; next }
+  /Lint found .*\. First failure:$/ { sub(/ First failure:$/, ""); skip = 2 }
+  skip == 2 && !/Lint found / { if ($0 ~ /The full lint text report is located at:/) skip = 0; else next }
+  /^[ \t]*Stack: |You can run with --stacktrace or set environment variable/ { next }
+  { sub(/ \(registered by plugin [^)]*\)/, ""); if (++n <= 8) print; else more++ }
+  END { flush() }' "$log" | strip_root)
+if [ -n "$section" ]; then
+  say "$(printf '%s\n' "$section" | awk 'NR <= 16 { print } END { if (NR > 16) print "... " NR - 16 " more lines in the log" }')"
+elif [ -z "$failed" ]; then
+  say "last lines of the log:"
+  say "$(awk 'NF { l[++n] = $0 } END { for (i = (n > 15 ? n - 14 : 1); i <= n; i++) print "  " l[i] }' "$log" | strip_root)"
+fi
+
+emit 59
+exit "$status"

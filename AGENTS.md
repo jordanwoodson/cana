@@ -26,20 +26,16 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   upstream's in `strings.xml` (leave it as upstream has it, so translation syncs merge), Cana's in
   `cana_*.xml`. Translations come from upstream's Crowdin, so add new strings in English only.
   Use positional arguments (`%1$s`, `%1$d`) and no `\'` or `\"`; `StringResourcesTest` checks both.
-- Check before pushing:
+- Check before pushing: `scripts/verify`. It runs
   `./gradlew :composeApp:testAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest`
+  and prints only the result; the full log is in the file it names. `scripts/verify <gradle args>`
+  runs other tasks the same way.
 - Device tests are in `androidApp/src/androidTest`. Pull requests run `EmulatorRegressionSuite`
   (no Shizuku needed); releases first run `scripts/check-work-profile.sh`
   (`profile-regressions.yml`), which sets up Shizuku and work profile 10 on an emulator. Most other
   device tests need that same setup and run as the work user, as the script does. Gradle passes only
   the first class of a comma-separated `class` argument: run one class or a suite, or use
   `adb shell am instrument -e class a,b ...`.
-- Emulators: `serial=$(android-emu start)` boots a fresh Android 16 Pixel 11 Pro Fold emulator of your
-  own in a few seconds and prints its adb serial. Pass that serial to everything (`adb -s "$serial"`,
-  `ANDROID_SERIAL` for Gradle and scripts): other agents run their own emulators at the same time. It
-  boots unfolded; `android-emu fold "$serial"` switches to the phone-sized cover display. It starts
-  clean every time, so install the APK after starting, and run `android-emu stop "$serial"` when done
-  (it also stops itself after an hour without adb traffic). `android-emu help` covers the rest,
-  including how to read the screen, tap and take screenshots. Don't create AVDs or start emulators
-  any other way (`emulator`, `android emulator`, avdmanager): that damages the image every instance
-  starts from.
+- Devices: read `~/projects/android/AGENTS.md` before using an emulator or the phone. It has the rules
+  for `android-emu` (a disposable Pixel 11 Pro Fold emulator of your own) and `android-phone` (the one
+  real Motorola, which is Jordan's everyday phone) that every Android repo here shares.
