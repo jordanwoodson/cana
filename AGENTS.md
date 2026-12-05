@@ -36,10 +36,15 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   device tests need that same setup and run as the work user, as the script does. Gradle passes only
   the first class of a comma-separated `class` argument: run one class or a suite, or use
   `adb shell am instrument -e class a,b ...`.
-- A release run's `profile (29)` job often ends with "Process crashed": it alone failed the first
-  attempt of 4 of the 6 release runs from 2026-11-25 to 2026-12-05, and the cause is not known. Rerun it with
-  `gh run rerun <run id> --failed -R jordanwoodson/cana` (without `-R`, `gh` answers for upstream);
-  the rerun has passed every time.
+- A release run's `profile (29)` job used to end with "Process crashed" on the first attempt of 4 of
+  the 6 release runs from 2026-11-25 to 2026-12-05. Two causes on the Android 10 image, both in the
+  check and not in the app, fixed in `scripts/check-work-profile.sh` on 2026-12-05 (five passes in a
+  row, run 47566449771): starting a second instrumentation replaced the process that Android had
+  just started for Shizuku's provider, which Android 10 then killed ten seconds later, so both tests
+  now run in one instrumentation there; and zygote could start with a 16 MiB heap before the
+  emulator supplied its own, so the runtime is restarted first. If it fails again, rerun with
+  `gh run rerun <run id> --failed -R jordanwoodson/cana` (without `-R`, `gh` answers for upstream)
+  and read the job's log before calling it the same fault.
 - The release job runs the plain `./gradlew :composeApp:testAndroidHostTest ...` in
   `.github/workflows/release.yml`, which `scripts/verify` does not: after a change to the Gradle
   files, run that line through `scripts/verify <those tasks>` too.
