@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 /** Generates `BuildInfo` with the app version from `gradle.properties`, for every target. */
@@ -106,6 +107,14 @@ kotlin {
             implementation(libs.robolectric)
             implementation(libs.android.json)
             implementation(libs.mockwebserver)
+            // Screenshot tests (scripts/screenshots)
+            implementation(libs.roborazzi)
+            implementation(libs.roborazzi.compose)
+            implementation(libs.androidx.test.core)
+            implementation(libs.androidx.compose.ui.test.junit4)
+            implementation(libs.androidx.compose.ui.test.manifest)
+            implementation(libs.androidx.window.testing)
+            implementation(libs.coil.test)
         }
         androidMain.dependencies {
             compileOnly(project(":hiddenApiStubs"))
@@ -127,4 +136,32 @@ tasks.withType<Test>().configureEach {
         "--add-opens=java.base/java.io=ALL-UNNAMED",
         "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
     )
+}
+
+// Screenshot tests (scripts/screenshots). The references live outside composeApp/ so that re-recording
+// them doesn't publish a release. scripts/screenshots render points outputDir at a build directory.
+roborazzi {
+    outputDir.set(
+        layout.projectDirectory.dir(providers.gradleProperty("cana.screenshots.dir").orElse("../screenshots/reference")),
+    )
+    compare {
+        outputDir.set(layout.buildDirectory.dir("screenshots/diff"))
+    }
+}
+// Screenshot tests run only through scripts/screenshots (a Roborazzi task or -Proborazzi.test.*),
+// so the plain host tests that gate a release never depend on rendering.
+val screenshotRun = gradle.startParameter.taskNames.any { "Roborazzi" in it } ||
+    listOf("record", "compare", "verify").any { providers.gradleProperty("roborazzi.test.$it").orNull == "true" }
+tasks.withType<Test>().configureEach {
+    if (!screenshotRun) {
+        exclude("**/screenshots/**")
+    } else {
+        // Roborazzi 1.81's task action holds the Project, so such a build runs without the cache
+        notCompatibleWithConfigurationCache("Roborazzi's test action can't be stored in the configuration cache")
+        // Robolectric draws the screens with the real renderer, as on a device
+        systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        // A changed reference must re-run the comparison, not reuse a cached result
+        inputs.files(fileTree(rootProject.file("screenshots/reference")))
+            .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("screenshotReferences")
+    }
 }

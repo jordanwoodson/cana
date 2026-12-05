@@ -27,12 +27,15 @@ coreKtx = "1.19.1"
 fragment = "1.9.1"
 hiddenapibypass = "6.2"
 shizuku = "13.1.5"
-robolectric = "4.17"
+robolectric = "4.18.1"
 coil = "3.4.0"
 window = "1.5.1"
 androidJson = "0.0.20131108.vaadin1"
 # The OkHttp release ktor-client-okhttp uses; MockWebServer needs the same one.
 mockwebserver = "5.5.1"
+# Screenshot tests (composeApp/src/androidHostTest/.../screenshots, scripts/screenshots)
+roborazzi = "1.81.0"
+androidxTestCore = "1.7.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -42,6 +45,7 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 
 [libraries]
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
@@ -78,3 +82,9 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+# Screenshot tests (composeApp/src/androidHostTest/.../screenshots, scripts/screenshots)
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
+androidx-window-testing = { module = "androidx.window:window-testing", version.ref = "window" }
+coil-test = { module = "io.coil-kt.coil3:coil-test", version.ref = "coil" }

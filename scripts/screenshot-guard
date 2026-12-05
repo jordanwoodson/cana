@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Claude Code PreToolUse hook (.claude/settings.json): keeps agents from changing screenshot references.
+
+The reference images in screenshots/reference are what `scripts/screenshots check` compares with, so
+they change only through `scripts/screenshots record --reason "<why>"`, which logs who changed which
+images and why. This blocks the other ways: editing or writing a file there, copying, moving or
+deleting files there from the shell, and running Roborazzi's record tasks directly.
+
+Reads the hook's JSON on stdin. Exit 2 blocks the tool call and shows the message to the agent;
+exit 0 lets it through. Test it with, for example:
+  echo '{"tool_name":"Write","tool_input":{"file_path":"screenshots/reference/a.png"},"cwd":"."}' \
+    | scripts/screenshot-guard
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+PROTECTED = [os.path.join(ROOT, "screenshots", "reference"), os.path.join(ROOT, "screenshots", "records.log")]
+HOW = 'Use `scripts/screenshots record --reason "<why>"` for an intended visual change (see AGENTS.md, Screenshots).'
+
+# Gradle tasks and properties that write references without going through scripts/screenshots
+RECORDING = re.compile(
+    r"recordRoborazzi|verifyAndRecordRoborazzi|clearRoborazzi|"
+    r"roborazzi\.test\.record|cana\.screenshots\.dir|roborazzi\.cleanupOldScreenshots"
+)
+# Shell commands that write, move or delete files, when they name the reference directory
+WRITING = re.compile(
+    r"\b(cp|mv|rm|rsync|install|tee|truncate|dd|ln|unlink|shred|magick|convert|mogrify|pngcrush|optipng|oxipng)\b"
+    r"|\bsed\b[^|;&]*\s-i|\bperl\b[^|;&]*\s-i|\bgit\s+(rm|mv)\b"
+    r"|>\s*\S*screenshots/(reference|records\.log)"
+)
+
+
+def block(reason):
+    print(f"Blocked: {reason}. {HOW}", file=sys.stderr)
+    sys.exit(2)
+
+
+def protected(path, cwd):
+    if not path:
+        return False
+    full = os.path.realpath(os.path.join(cwd, os.path.expanduser(path)))
+    return any(full == p or full.startswith(p + os.sep) for p in PROTECTED)
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return
+    tool = event.get("tool_name", "")
+    args = event.get("tool_input") or {}
+    cwd = event.get("cwd") or os.getcwd()
+
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        path = args.get("file_path") or args.get("notebook_path")
+        if protected(path, cwd):
+            block(f"{path} is a screenshot reference (or their log) and is not edited by hand")
+    elif tool == "Bash":
+        command = args.get("command", "")
+        if re.match(r"\s*(\S*/)?scripts/screenshots\b", command) and not re.search(r"[;&|`$]", command):
+            return  # the supported way, on its own
+        if RECORDING.search(command):
+            block("Roborazzi's record mode runs only through scripts/screenshots")
+        names_refs = "records.log" in command or ("screenshots" in command and re.search(r"\breference\b", command))
+        if names_refs and WRITING.search(command):
+            block("this command would change screenshots/reference or its log")
+
+
+if __name__ == "__main__":
+    main()

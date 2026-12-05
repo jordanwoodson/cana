@@ -20,8 +20,8 @@
 # leaves the environment (ANDROID_SERIAL included) untouched, and keeps the last 10 logs in
 # build/verify/. The same script is used in several repositories: only the two lines below differ.
 
-# Cana's check before pushing (AGENTS.md):
-DEFAULT_TASKS=(:composeApp:testAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest)
+# Cana's check before pushing (AGENTS.md), screenshot comparison included (scripts/screenshots):
+DEFAULT_TASKS=(:composeApp:testAndroidHostTest :composeApp:verifyRoborazziAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest)
 
 set -u
 

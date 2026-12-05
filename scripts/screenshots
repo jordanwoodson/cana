@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# screenshots: JVM screenshot tests of Cana's main screens (Roborazzi on Robolectric, no device).
+#
+#   scripts/screenshots check                    compare every screen with its reference image
+#   scripts/screenshots render                   render every screen now, references untouched
+#   scripts/screenshots record --reason "<why>"  make the current rendering the new references
+#
+# check prints nothing when every screen matches. Otherwise it prints one line per changed image,
+# with the reference and the image that shows the difference (reference | diff | new), and exits 1.
+# render writes PNGs and, beside each, Roborazzi's UI tree as JSON (<name>.uitree.json) to
+# composeApp/build/screenshots/render, for looking at a layout before deciding anything.
+# record is only for a visual change that was intended. It copies the images that changed into
+# screenshots/reference and appends who, when, why and which images to screenshots/records.log.
+#
+# Tests: composeApp/src/androidHostTest/kotlin/io/github/samolego/canta/screenshots. Gradle runs through
+# scripts/verify, so the full build log is in the file it names.
+
+set -u
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 2
+cd -- "$root" || exit 2
+
+refs=screenshots/reference
+log=screenshots/records.log
+diffs=composeApp/build/screenshots/diff
+render=composeApp/build/screenshots/render
+staging=composeApp/build/screenshots/record
+tests=(:composeApp:testAndroidHostTest --tests 'io.github.samolego.canta.screenshots.*' --rerun)
+
+usage() {
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+}
+
+# Runs the screenshot tests through scripts/verify; prints its summary only on failure.
+gradle() {
+  local out
+  out=$(scripts/verify "${tests[@]}" "$@" 2>&1)
+  local status=$?
+  if [ $status -ne 0 ]; then printf '%s\n' "$out"; fi
+  return $status
+}
+
+# Renders every screen into $1 (emptied first). Extra arguments go to Gradle.
+render_into() {
+  local dir=$1
+  shift
+  rm -rf -- "$dir" && mkdir -p -- "$dir" || return 2
+  gradle -Proborazzi.test.record=true -Pcana.screenshots.dir="$root/$dir" "$@"
+}
+
+check() {
+  rm -rf -- "$diffs"
+  local out status
+  out=$(scripts/verify "${tests[@]}" -Proborazzi.test.verify=true 2>&1)
+  status=$?
+  [ $status -eq 0 ] && return 0
+  local found=0 diff name
+  for diff in "$diffs"/*_compare.png; do
+    [ -e "$diff" ] || continue
+    name=$(basename -- "$diff" _compare.png)
+    echo "changed: $refs/$name.png  diff: $diff"
+    found=1
+  done
+  if [ $found -eq 0 ]; then
+    # Not a pixel difference: a test failed to render, or a reference is missing
+    printf '%s\n' "$out"
+  else
+    echo "screenshots differ from the references. If the change is intended:" \
+      "scripts/screenshots record --reason \"<why>\" (see AGENTS.md)"
+  fi
+  return 1
+}
+
+record() {
+  local reason=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --reason) reason=${2:-}; shift 2 || shift ;;
+      --reason=*) reason=${1#--reason=}; shift ;;
+      *) usage ;;
+    esac
+  done
+  if [ -z "${reason// /}" ]; then
+    echo 'screenshots record: say why the screens changed: --reason "<why>"'
+    exit 2
+  fi
+  render_into "$staging" || exit 1
+
+  mkdir -p -- "$refs"
+  local changed=() added=() removed=() new name
+  for new in "$staging"/*.png; do
+    [ -e "$new" ] || continue
+    name=$(basename -- "$new")
+    if [ ! -e "$refs/$name" ]; then
+      added+=("$name")
+    elif ! cmp -s -- "$new" "$refs/$name"; then
+      changed+=("$name")
+    else
+      continue
+    fi
+    cp -- "$new" "$refs/$name" || exit 2
+  done
+  for new in "$refs"/*.png; do
+    [ -e "$new" ] || continue
+    name=$(basename -- "$new")
+    if [ ! -e "$staging/$name" ]; then
+      removed+=("$name")
+      rm -- "$new" || exit 2
+    fi
+  done
+
+  if [ ${#changed[@]} -eq 0 ] && [ ${#added[@]} -eq 0 ] && [ ${#removed[@]} -eq 0 ]; then
+    echo "screenshots record: every screen already matches its reference; nothing recorded"
+    return 0
+  fi
+
+  local who
+  # A worker started by another agent can inherit that agent's variables: check the worker's first.
+  if [ -n "${CODEX_SANDBOX:-}${CODEX_THREAD_ID:-}${CODEX_MANAGED_BY_NPM:-}" ]; then who="Codex"
+  elif [ -n "${ANTIGRAVITY_AGENT:-}${ANTIGRAVITY_CONVERSATION_ID:-}" ]; then who="Antigravity"
+  elif [ -n "${CLAUDECODE:-}" ]; then who="Claude Code"
+  else who=$(git config user.name 2>/dev/null || id -un)
+  fi
+  {
+    printf '%s  %s (%s)\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$who" "$(git rev-parse --short HEAD 2>/dev/null)"
+    printf '  why: %s\n' "$reason"
+    [ ${#changed[@]} -gt 0 ] && printf '  changed: %s\n' "${changed[@]}"
+    [ ${#added[@]} -gt 0 ] && printf '  added: %s\n' "${added[@]}"
+    [ ${#removed[@]} -gt 0 ] && printf '  removed: %s\n' "${removed[@]}"
+    echo
+  } >> "$log"
+
+  local name_
+  for name_ in "${changed[@]}"; do echo "changed: $refs/$name_"; done
+  for name_ in "${added[@]}"; do echo "added: $refs/$name_"; done
+  for name_ in "${removed[@]}"; do echo "removed: $refs/$name_"; done
+  echo "logged in $log; list every changed image in your report"
+}
+
+case ${1:-} in
+  check) shift; [ $# -eq 0 ] || usage; check ;;
+  render)
+    shift; [ $# -eq 0 ] || usage
+    render_into "$render" -Proborazzi.dumpUiTree=true || exit 1
+    echo "rendered $(ls -- "$render"/*.png 2>/dev/null | grep -vc '\.annotated\.png$') screens to $render (PNG + .uitree.json)"
+    ;;
+  record) shift; record "$@" ;;
+  *) usage ;;
+esac

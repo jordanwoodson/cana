@@ -27,9 +27,9 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   `cana_*.xml`. Translations come from upstream's Crowdin, so add new strings in English only.
   Use positional arguments (`%1$s`, `%1$d`) and no `\'` or `\"`; `StringResourcesTest` checks both.
 - Check before pushing: `scripts/verify`. It runs
-  `./gradlew :composeApp:testAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest`
-  and prints only the result; the full log is in the file it names. `scripts/verify <gradle args>`
-  runs other tasks the same way.
+  `./gradlew :composeApp:testAndroidHostTest :composeApp:verifyRoborazziAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest`
+  (the screenshot comparison included, see Screenshots) and prints only the result; the full log is
+  in the file it names. `scripts/verify <gradle args>` runs other tasks the same way.
 - Device tests are in `androidApp/src/androidTest`. Pull requests run `EmulatorRegressionSuite`
   (no Shizuku needed); releases first run `scripts/check-work-profile.sh`
   (`profile-regressions.yml`), which sets up Shizuku and work profile 10 on an emulator. Most other
@@ -41,3 +41,35 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   real Motorola, Jordan's dedicated development phone) that every Android repo here shares.
 - Debug builds are `io.github.jordanwoodson.cana.debug` ("Cana debug") and install beside the release
   app, on the phone too. Code that needs Cana's own id reads `CanaPackage.name`, never a literal.
+
+## Screenshots
+
+Cana's main screens are drawn on this machine by Roborazzi on Robolectric, no device, and compared
+with reference images in `screenshots/reference/`. After changing anything a user sees, run the
+check before starting an emulator: it shows what moved.
+
+- `scripts/screenshots check` compares every screen with its reference. It prints nothing when they
+  match; otherwise one line per changed image, with the diff image (reference | diff | new) in
+  `composeApp/build/screenshots/diff/`. Look at it. `scripts/verify` runs the same comparison.
+- `scripts/screenshots render` draws every screen into `composeApp/build/screenshots/render/`, with
+  each screen's UI tree as `<name>.uitree.json` beside it. Read the JSON first, then open the images
+  you need.
+- `scripts/screenshots record --reason "<why>"` makes the current rendering the reference, only for
+  a change you meant. It logs who, when, why and which images in `screenshots/records.log`; list the
+  changed images in your report. A changed image that you did not mean is a bug to fix.
+- Never edit, copy over or delete a reference by hand, and don't run Roborazzi's record tasks
+  directly. `scripts/screenshot-guard`, a PreToolUse hook in `.claude/settings.json`, blocks both.
+  Never make the check pass by raising a tolerance or deleting a case.
+- The tests are in `composeApp/src/androidHostTest/kotlin/io/github/samolego/canta/screenshots/`:
+  `ScreenshotTest` draws welcome, apps, app details, history and privacy on the Motorola edge 2025
+  (`phone`), the Pixel 11 Pro Fold's cover display (`cover`) and its inner display unfolded with the
+  hinge (`unfolded`); `ScreenshotStatesTest` draws, on the phone only, the Shizuku step of the
+  welcome for each Shizuku state and the empty history and privacy pages. Cana is always dark, so
+  there is no separate light or night image.
+- `ScreenshotFixtures` is the fixed device every image starts from: the apps, their APK sizes and
+  tracker scans, the cached debloat and tracker lists, history, privacy rules and a fake Shizuku
+  server, written before `CanaServices` starts. No network, UTC, US English. Keep dates, versions,
+  timings and Cana's own package name (`CanaPackage.name`, which differs in debug builds) out of
+  the images.
+- The plain `testAndroidHostTest` (CI and releases) skips the screenshot tests; they run only through
+  `scripts/screenshots` and `scripts/verify`.
