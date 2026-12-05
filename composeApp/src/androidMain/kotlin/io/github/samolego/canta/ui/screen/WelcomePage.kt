@@ -133,7 +133,7 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
                             .toggleable(value = acknowledged, role = Role.Checkbox) { acknowledged = it },
                             verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(acknowledged, onCheckedChange = null)
-                            Text(stringResource(Res.string.welcome_acknowledge))
+                            Text(stringResource(Res.string.welcome_acknowledge), Modifier.padding(start = 8.dp))
                         }
                     }
                     2 -> ShizukuRequirementContent(

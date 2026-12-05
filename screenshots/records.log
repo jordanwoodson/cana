@@ -22,3 +22,9 @@
   added: welcome-shizuku-stopped_phone.png
   added: welcome_unfolded.png
 
+2026-12-05T20:26Z  Claude Code (98ae973)
+  why: Welcome: add the 8 dp gap between the acknowledgement checkbox and its label, as the app's other checkbox rows have
+  changed: welcome_cover.png
+  changed: welcome_phone.png
+  changed: welcome_unfolded.png
+
