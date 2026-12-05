@@ -65,7 +65,8 @@ check before starting an emulator: it shows what moved.
   a change you meant. It logs who, when, why and which images in `screenshots/records.log`; list the
   changed images in your report. A changed image that you did not mean is a bug to fix.
 - Never edit, copy over or delete a reference by hand, and don't run Roborazzi's record tasks
-  directly. `scripts/screenshot-guard`, a PreToolUse hook in `.claude/settings.json`, blocks both.
+  directly. `scripts/screenshot-guard` blocks both: it is a hook for Claude Code
+  (`.claude/settings.json`) and, through `~/.local/share/agent-hooks`, for Codex and Antigravity.
   Never make the check pass by raising a tolerance or deleting a case.
 - The tests are in `composeApp/src/androidHostTest/kotlin/io/github/samolego/canta/screenshots/`:
   `ScreenshotTest` draws welcome, apps (the Installed and the Removed tab), app details, history and
