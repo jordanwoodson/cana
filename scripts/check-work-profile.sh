@@ -5,6 +5,18 @@ set -euo pipefail
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 adb=("$ANDROID_HOME/platform-tools/adb" -s "${ANDROID_SERIAL:-emulator-5554}")
 [[ "$("${adb[@]}" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+sdk=$("${adb[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
+if [[ "$sdk" == 29 ]]; then
+  # On the API 29 image, zygote can start before qemu-props supplies the AVD heap
+  # size. Its 16 MiB fallback also caps system_server and the instrumentation.
+  # Restart the runtime with the configured heap before installing anything.
+  [[ -n "$("${adb[@]}" shell getprop dalvik.vm.heapsize | tr -d '\r')" ]]
+  "${adb[@]}" shell su 0 stop
+  timeout 30 "${adb[@]}" shell 'while pidof system_server >/dev/null; do sleep 1; done'
+  "${adb[@]}" shell su 0 setprop sys.boot_completed 0
+  "${adb[@]}" shell su 0 start
+  timeout 120 "${adb[@]}" shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
+fi
 workdir=$(mktemp -d)
 trap 'rm -rf -- "$workdir"' EXIT
 
@@ -44,7 +56,7 @@ run_test() {
 }
 run_test io.github.samolego.canta.ops.WorkProfileAuthorizationTest
 run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#userAppRemovalIsScopedToPersonalAndWorkProfiles'
-if [[ "$("${adb[@]}" shell getprop ro.build.version.sdk | tr -d '\r')" == 36 ]]; then
+if [[ "$sdk" == 36 ]]; then
   run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#interruptedPrivacyRecordIsSettledFromTheSelectedProfileWithoutReplaying'
   run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#changedKeyboardRequiresNewApprovalBeforeMutation'
   run_test io.github.samolego.canta.ui.PackageCsvExportDeviceTest
