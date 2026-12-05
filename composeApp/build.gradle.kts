@@ -153,11 +153,13 @@ roborazzi {
 val screenshotRun = gradle.startParameter.taskNames.any { "Roborazzi" in it } ||
     listOf("record", "compare", "verify").any { providers.gradleProperty("roborazzi.test.$it").orNull == "true" }
 tasks.withType<Test>().configureEach {
+    // Roborazzi 1.81 adds an action that holds the Project to every test task, also when no
+    // screenshot runs, so a build with a test task in it runs without the configuration cache.
+    // Without this line the plain test run of a release fails while storing the cache.
+    notCompatibleWithConfigurationCache("Roborazzi's test action can't be stored in the configuration cache")
     if (!screenshotRun) {
         exclude("**/screenshots/**")
     } else {
-        // Roborazzi 1.81's task action holds the Project, so such a build runs without the cache
-        notCompatibleWithConfigurationCache("Roborazzi's test action can't be stored in the configuration cache")
         // Robolectric draws the screens with the real renderer, as on a device
         systemProperty("robolectric.pixelCopyRenderMode", "hardware")
         // A changed reference must re-run the comparison, not reuse a cached result
