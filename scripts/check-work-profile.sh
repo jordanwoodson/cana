@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run against a fresh, English-language Android emulator with the debug APKs already built.
+# Run against a fresh, English-language Android emulator with the debug APKs already built
+# (application id io.github.jordanwoodson.cana.debug, tests io.github.jordanwoodson.cana.debug.test).
 set -euo pipefail
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 adb=("$ANDROID_HOME/platform-tools/adb" -s "${ANDROID_SERIAL:-emulator-5554}")
@@ -27,7 +28,7 @@ for attempt in {1..60}; do
   sleep 1
 done
 [[ "$state" == RUNNING_UNLOCKED ]]
-for pkg in io.github.jordanwoodson.cana io.github.jordanwoodson.cana.test moe.shizuku.privileged.api; do
+for pkg in io.github.jordanwoodson.cana.debug io.github.jordanwoodson.cana.debug.test moe.shizuku.privileged.api; do
   "${adb[@]}" shell cmd package install-existing --user "$work_user" "$pkg"
 done
 manager=$("${adb[@]}" shell pm path --user 0 moe.shizuku.privileged.api | sed -n 's/^package://p' | tr -d '\r')
@@ -35,7 +36,7 @@ manager=$("${adb[@]}" shell pm path --user 0 moe.shizuku.privileged.api | sed -n
 "${adb[@]}" shell wm dismiss-keyguard
 run_test() {
   "${adb[@]}" shell am instrument --user "$work_user" -w -e workUser "$work_user" -e class "$1" \
-    io.github.jordanwoodson.cana.test/androidx.test.runner.AndroidJUnitRunner | tee "$workdir/result"
+    io.github.jordanwoodson.cana.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$workdir/result"
   if ! grep -Eq '^OK \([1-9][0-9]* tests?\)' "$workdir/result"; then
     "${adb[@]}" logcat -d -t 8000 -s PackageOps ActivityManager:W BroadcastQueue:W PackageManager:W | tail -120
     return 1

@@ -4,7 +4,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import io.github.samolego.canta.SHIZUKU_PACKAGE_NAME
-import io.github.samolego.canta.CANTA_PACKAGE_NAME
+import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.util.LogUtils
 import rikka.shizuku.Shizuku
 import rikka.sui.Sui
@@ -19,7 +19,7 @@ object ShizukuPermission {
     val state = authorization.state
 
     init {
-        runCatching { Sui.init(CANTA_PACKAGE_NAME) }
+        runCatching { Sui.init(CanaPackage.name) }
         Shizuku.addBinderReceivedListenerSticky { refresh() }
         Shizuku.addBinderDeadListener { refresh() }
         Shizuku.addRequestPermissionResultListener { code, result ->

@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import io.github.samolego.canta.CANTA_PACKAGE_NAME
+import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.util.BloatData
 import io.github.samolego.canta.util.InstallData
@@ -105,7 +105,7 @@ fun AppTile(
         if (appInfo.isSuspended) stringResource(Res.string.suspended_badge) else null,
         if (appInfo.isUninstalled && appInfo.isUpdatedSystemApp) stringResource(Res.string.leftover_update_chip) else null,
         trackerCount?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.tracker_badge, it, it) },
-        if (appInfo.packageName == CANTA_PACKAGE_NAME) stringResource(Res.string.app_name) else null,
+        if (appInfo.packageName == CanaPackage.name) stringResource(Res.string.app_name) else null,
     )
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -158,7 +158,7 @@ fun AppTile(
                             if (appInfo.isUninstalled && appInfo.isUpdatedSystemApp) StatusChip(
                                 stringResource(Res.string.leftover_update_chip), Icons.Default.Update, StatusTone.WARNING)
                             if (trackerCount != null && trackerCount > 0) TrackerBadge(trackerCount)
-                            if (appInfo.packageName == CANTA_PACKAGE_NAME) CantaBadge()
+                            if (appInfo.packageName == CanaPackage.name) CantaBadge()
                         }
                         Text(sizeLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
                             maxLines = 1)

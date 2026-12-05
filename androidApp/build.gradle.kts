@@ -53,6 +53,10 @@ android {
             )
             signingConfig = signingConfigs.findByName("release")
         }
+        debug {
+            // Installs beside the release app (and keeps its data) instead of replacing it.
+            applicationIdSuffix = ".debug"
+        }
     }
 
     buildFeatures {

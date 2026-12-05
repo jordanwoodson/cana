@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.IBinder
 import org.json.JSONObject
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.util.HiddenApiAccess
 import rikka.shizuku.SystemServiceHelper
 import java.security.MessageDigest
@@ -60,7 +61,7 @@ internal object PrivacyPlatform {
                 if (action != "metered-set") {
                     val blocked = args[4].toBooleanStrict()
                     val extras = args.getOrNull(5)?.let { listOf("--extra", "consent:s:$it") }.orEmpty()
-                    val output = command(*(listOf("/system/bin/content", "call", "--user", "${PrivacyCommand.parse(rawArgs).ownerUserId}", "--uri", "content://io.github.jordanwoodson.cana.recovery",
+                    val output = command(*(listOf("/system/bin/content", "call", "--user", "${PrivacyCommand.parse(rawArgs).ownerUserId}", "--uri", "content://${CanaPackage.name}.recovery",
                         "--method", if (action == "desired-set") "network-desired" else "metered-desired", "--extra", "package:s:$pkg", "--extra", "user:i:$user",
                         "--extra", "appId:i:$appId", "--extra", "blocked:b:$blocked") + extras).toTypedArray())
                     check(output.contains("restored=true")) { output.ifBlank { "Cana could not restore the desired network state" } }
@@ -107,7 +108,7 @@ internal object PrivacyPlatform {
                 val chain = Class.forName("android.net.ConnectivityManager").getDeclaredField("FIREWALL_CHAIN_OEM_DENY_3").getInt(null)
                 if (action == "network-set") {
                     require(args.size == 5)
-                    require(pkg !in SafetyPolicy.protectedPackages("io.github.jordanwoodson.cana"))
+                    require(pkg !in SafetyPolicy.protectedPackages(CanaPackage.name))
                     val rule = args[4].toInt()
                     require(rule in 0..2)
                     if (rule == 2) invoke(type, "connectivity", "setFirewallChainEnabled", chain, true)

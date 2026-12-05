@@ -1,6 +1,7 @@
 package io.github.samolego.canta.ops
 
 import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -31,7 +32,7 @@ class SafetyDeviceTest {
         val refused = services.packageOps.uninstall(keyboardPackage, 0)
         assertFalse(refused.success)
         assertFalse(refused.changed)
-        for (name in listOf("android", "com.android.shell", "io.github.jordanwoodson.cana")) {
+        for (name in listOf("android", "com.android.shell", InstrumentationRegistry.getInstrumentation().targetContext.packageName)) {
             val result = services.packageOps.uninstall(name, 0, approvedWarnings = setOf("override"))
             assertFalse(result.success)
             assertFalse(result.changed)

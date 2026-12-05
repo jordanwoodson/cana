@@ -15,7 +15,6 @@ import androidx.lifecycle.ViewModel
 import io.github.samolego.canta.util.optionalTextArgument
 import io.github.samolego.canta.extension.getAllPackagesInfo
 import io.github.samolego.canta.extension.mutableStateSetOf
-import io.github.samolego.canta.CANTA_PACKAGE_NAME
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ops.BatchResult
 import io.github.samolego.canta.ops.OperationResult

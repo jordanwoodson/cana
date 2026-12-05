@@ -2,6 +2,7 @@ package io.github.samolego.canta.ops
 
 import io.github.samolego.canta.generated.resources.*
 import org.jetbrains.compose.resources.getString
+import io.github.samolego.canta.CanaPackage
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import io.github.samolego.canta.extension.getAllPackagesInfo
@@ -92,7 +93,7 @@ class InventoryRepository(
 
     private suspend fun parseMetadata(json: JSONObject): Map<String, BloatData> = buildMap {
         for (key in json.keys()) json.optJSONObject(key)?.let { put(key, BloatData.fromJson(it)) }
-        put(io.github.samolego.canta.CANTA_PACKAGE_NAME, BloatData(null,
+        put(CanaPackage.name, BloatData(null,
             io.github.samolego.canta.util.optionalTextArgument(getString(Res.string.canta_description),
                 "Muntashir Al-Islam and Android Debloat List contributors (https://github.com/MuntashirAkon/android-debloat-list)"), null))
     }

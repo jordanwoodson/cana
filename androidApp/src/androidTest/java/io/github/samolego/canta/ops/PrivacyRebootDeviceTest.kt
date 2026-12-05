@@ -83,7 +83,7 @@ class PrivacyRebootDeviceTest {
     @Test fun recoveryEndpointRejectsUnprivilegedCallers() {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         try {
-            context.contentResolver.call(Uri.parse("content://io.github.jordanwoodson.cana.recovery"), "network-desired", null,
+            context.contentResolver.call(Uri.parse("content://${context.packageName}.recovery"), "network-desired", null,
                 Bundle().apply { putString("package", pkg); putInt("user", 10); putInt("appId", 10153); putBoolean("blocked", false) })
             fail("An ordinary app must not be able to invoke shell recovery")
         } catch (_: SecurityException) { }

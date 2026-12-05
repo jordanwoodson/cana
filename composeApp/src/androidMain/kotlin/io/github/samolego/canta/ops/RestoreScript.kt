@@ -1,5 +1,6 @@
 package io.github.samolego.canta.ops
 
+import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.data.proto.OperationRecord
 import org.json.JSONObject
 
@@ -108,7 +109,7 @@ object RestoreScript {
         if (before.optBoolean("updatedSystemApp") && !after.optBoolean("updatedSystemApp", true)) {
             notes += "Removed update APK files for $pkg cannot be restored automatically. Reinstall the previous update APK if needed."
         }
-        val essential = SafetyPolicy.protectedPackages("io.github.jordanwoodson.cana")
+        val essential = SafetyPolicy.protectedPackages(CanaPackage.name)
         if (pkg in essential && commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in setOf("uninstall", "disable", "disable-user", "disable-until-used", "suspend") }) {
             RestorePlan(emptyList(), notes + "Refused a destructive recovery action on essential package $pkg.")
         } else RestorePlan(commands, notes)
@@ -133,9 +134,10 @@ object RestoreScript {
             append("failures=0\nmanual_steps=$manual\n")
             append("run() {\n  \"\$@\"\n  result=\$?\n  if [ \"\$result\" -ne 0 ]; then\n    failures=\$((failures + 1))\n    printf '%s\\n' \"Recovery command failed (\$result): \$*\" >&2\n  fi\n}\n")
             if (steps.any { it.second.commands.any { command -> command.firstOrNull() == "cana-privacy" } }) {
-                append("cana_privacy() {\n  cana_owner=\$1; shift\n  cana_apk=\$(pm path --user \"\$cana_owner\" io.github.jordanwoodson.cana | sed -n 's/^package://p' | head -n 1)\n")
+                val cana = quote(CanaPackage.name)
+                append("cana_privacy() {\n  cana_owner=\$1; shift\n  cana_apk=\$(pm path --user \"\$cana_owner\" $cana | sed -n 's/^package://p' | head -n 1)\n")
                 append("  [ -r \"\$cana_apk\" ] || { printf '%s\\n' 'Install Cana to use per-profile network recovery.' >&2; return 1; }\n")
-                append("  CLASSPATH=\"\$cana_apk\" app_process /system/bin io.github.samolego.canta.ops.PrivacyRecovery --owner-user \"\$cana_owner\" \"\$@\"\n}\n")
+                append("  ${CanaPackage.ENVIRONMENT_VARIABLE}=$cana CLASSPATH=\"\$cana_apk\" app_process /system/bin io.github.samolego.canta.ops.PrivacyRecovery --owner-user \"\$cana_owner\" \"\$@\"\n}\n")
 
             }
             for ((record, plan) in steps) {

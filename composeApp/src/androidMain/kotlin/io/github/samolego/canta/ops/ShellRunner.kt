@@ -7,7 +7,7 @@ import android.os.IBinder
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import io.github.samolego.canta.BuildInfo
-import io.github.samolego.canta.CANTA_PACKAGE_NAME
+import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.util.LogUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -22,7 +22,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class ShellRunner(context: Context) {
-    private val args = Shizuku.UserServiceArgs(ComponentName(CANTA_PACKAGE_NAME, ShellUserService::class.java.name))
+    private val args = Shizuku.UserServiceArgs(ComponentName(CanaPackage.name, ShellUserService::class.java.name))
         .tag("cana-shell").daemon(false).processNameSuffix("shell")
         .debuggable(context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
         .version(BuildInfo.VERSION_CODE)
