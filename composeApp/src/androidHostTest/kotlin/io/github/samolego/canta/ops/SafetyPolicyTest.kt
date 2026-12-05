@@ -28,6 +28,11 @@ class SafetyPolicyTest {
         }
     }
 
+    @Test fun releaseAndDebugBuildsProtectEachOther() {
+        val both = setOf("io.github.jordanwoodson.cana", "io.github.jordanwoodson.cana.debug")
+        for (self in both) assertTrue(SafetyPolicy.protectedPackages(self).containsAll(both))
+    }
+
     @Test fun rolesKeyboardsAdminsAndInstalledDependentsNeedFreshExplicitConsent() {
         val state = SafetySnapshot(roles = mapOf("HOME" to setOf("app"), "SMS" to setOf("app")),
             keyboards = setOf("app"), admins = setOf("app"), installedPackages = setOf("dependent", "app"))

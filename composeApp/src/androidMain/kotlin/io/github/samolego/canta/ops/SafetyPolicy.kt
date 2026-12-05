@@ -1,5 +1,6 @@
 package io.github.samolego.canta.ops
 
+import io.github.samolego.canta.CANTA_PACKAGE_NAME
 import io.github.samolego.canta.util.BloatData
 
 data class SafetyWarning(val kind: String, val detail: String, val packageName: String = "", val userId: Int = 0) {
@@ -21,7 +22,12 @@ internal object SafetyPolicy {
             name in installed && packageName in data.dependencies
         }.keys).filter { it != packageName && it in installed }.distinct().sorted()
 
-    fun protectedPackages(self: String): Set<String> = setOf(self, "moe.shizuku.privileged.api",
+    /**
+     * Packages Cana never acts on. Both Cana builds are in it whichever one is running: the debug
+     * build installs beside the release app, and neither may disable or uninstall the other.
+     */
+    fun protectedPackages(self: String): Set<String> = setOf(self, CANTA_PACKAGE_NAME,
+        "$CANTA_PACKAGE_NAME.debug", "moe.shizuku.privileged.api",
         "com.android.shell", "android", "com.android.systemui", "com.android.settings",
         "com.android.packageinstaller", "com.google.android.packageinstaller",
         "com.android.permissioncontroller", "com.google.android.permissioncontroller")
