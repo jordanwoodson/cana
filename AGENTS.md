@@ -38,4 +38,6 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   `adb shell am instrument -e class a,b ...`.
 - Devices: read `~/projects/android/AGENTS.md` before using an emulator or the phone. It has the rules
   for `android-emu` (a disposable Pixel 11 Pro Fold emulator of your own) and `android-phone` (the one
-  real Motorola, which is Jordan's everyday phone) that every Android repo here shares.
+  real Motorola, Jordan's dedicated development phone) that every Android repo here shares.
+- Debug builds are `io.github.jordanwoodson.cana.debug` ("Cana debug") and install beside the release
+  app, on the phone too. Code that needs Cana's own id reads `CanaPackage.name`, never a literal.
