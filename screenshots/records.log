@@ -28,3 +28,10 @@
   changed: welcome_phone.png
   changed: welcome_unfolded.png
 
+2026-12-05T20:31Z  Claude Code (8bfce38)
+  why: New screens: the Removed tab (phone, cover, unfolded), drawn with removed system apps kept as Android keeps them, and the apps screen when the debloat list can't be loaded (phone)
+  added: apps-error_phone.png
+  added: apps-removed_cover.png
+  added: apps-removed_phone.png
+  added: apps-removed_unfolded.png
+

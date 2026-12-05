@@ -3,6 +3,7 @@ package io.github.samolego.canta.screenshots
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.history
 import io.github.samolego.canta.generated.resources.history_empty_title
+import io.github.samolego.canta.generated.resources.inventory_unavailable_title
 import io.github.samolego.canta.generated.resources.more_options_action
 import io.github.samolego.canta.generated.resources.privacy_dashboard
 import io.github.samolego.canta.generated.resources.privacy_dashboard_empty
@@ -15,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The other states of Cana's main screens, on the phone: Shizuku not ready and nothing saved yet. */
+/** The other states of Cana's main screens, on the phone: Shizuku not ready, nothing saved yet, apps that can't load. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -33,6 +34,13 @@ class ScreenshotStatesTest : ScreenshotHarness(Device.Phone) {
         click(str(Res.string.welcome_continue))
         waitForText(str(Res.string.welcome_skip))
         capture(screen)
+    }
+
+    /** The apps screen when the debloat list was never downloaded and can't be read. */
+    @Test fun appsError() {
+        launch(bloatList = false)
+        waitForText(str(Res.string.inventory_unavailable_title))
+        capture("apps-error")
     }
 
     @Test fun historyEmpty() {

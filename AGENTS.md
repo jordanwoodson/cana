@@ -68,15 +68,17 @@ check before starting an emulator: it shows what moved.
   directly. `scripts/screenshot-guard`, a PreToolUse hook in `.claude/settings.json`, blocks both.
   Never make the check pass by raising a tolerance or deleting a case.
 - The tests are in `composeApp/src/androidHostTest/kotlin/io/github/samolego/canta/screenshots/`:
-  `ScreenshotTest` draws welcome, apps, app details, history and privacy on the Motorola edge 2025
-  (`phone`), the Pixel 11 Pro Fold's cover display (`cover`) and its inner display unfolded with the
-  hinge (`unfolded`); `ScreenshotStatesTest` draws, on the phone only, the Shizuku step of the
-  welcome for each Shizuku state and the empty history and privacy pages. Cana is always dark, so
-  there is no separate light or night image.
+  `ScreenshotTest` draws welcome, apps (the Installed and the Removed tab), app details, history and
+  privacy on the Motorola edge 2025 (`phone`), the Pixel 11 Pro Fold's cover display (`cover`) and
+  its inner display unfolded with the hinge (`unfolded`); `ScreenshotStatesTest` draws, on the phone
+  only, the Shizuku step of the welcome for each Shizuku state, the apps screen when the debloat
+  list can't be loaded, and the empty history and privacy pages. Cana is always dark, so there is no
+  separate light or night image.
 - `ScreenshotFixtures` is the fixed device every image starts from: the apps, their APK sizes and
   tracker scans, the cached debloat and tracker lists, history, privacy rules and a fake Shizuku
-  server, written before `CanaServices` starts. No network, UTC, US English. Keep dates, versions,
-  timings and Cana's own package name (`CanaPackage.name`, which differs in debug builds) out of
-  the images.
+  server, written before `CanaServices` starts. `FixturePackageManager` (a Robolectric shadow) keeps
+  removed apps as Android does, known but not installed, so the Removed tab shows their names. No
+  network, UTC, US English. Keep dates, versions, timings and Cana's own package name
+  (`CanaPackage.name`, which differs in debug builds) out of the images.
 - The plain `testAndroidHostTest` (CI and releases) skips the screenshot tests; they run only through
   `scripts/screenshots` and `scripts/verify`.

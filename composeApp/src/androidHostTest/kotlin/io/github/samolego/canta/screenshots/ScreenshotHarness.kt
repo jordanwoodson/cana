@@ -39,6 +39,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.Locale
 import java.util.TimeZone
 
@@ -60,6 +61,7 @@ enum class Device(val qualifiers: String, val fold: Boolean = false) {
  * screen. References live in `screenshots/reference`; run them with `scripts/screenshots` (see
  * AGENTS.md), not with Gradle directly.
  */
+@Config(shadows = [FixturePackageManager::class])
 abstract class ScreenshotHarness(private val device: Device) {
     @get:Rule val compose = createEmptyComposeRule()
     @get:Rule val windowLayout = WindowLayoutInfoPublisherRule()

@@ -81,10 +81,10 @@ object ScreenshotFixtures {
         App("com.motorola.help", "Moto Help", sizeMb = 21),
         App("com.facebook.appmanager", "Meta App Manager", sizeMb = 9, trackers = listOf("Facebook Analytics", "Facebook Login")),
         App("com.facebook.services", "Meta Services", sizeMb = 4, trackers = listOf("Facebook Analytics")),
-        App("com.facebook.system", "Meta App Installer", removed = true),
-        App("com.netflix.partner.activation", "Netflix Partner Activation", removed = true),
-        App("com.google.ar.core", "Google Play Services for AR", removed = true),
-        App("com.google.android.feedback", "Market Feedback Agent", removed = true),
+        App("com.facebook.system", "Meta App Installer", removed = true, sizeMb = 6),
+        App("com.netflix.partner.activation", "Netflix Partner Activation", removed = true, sizeMb = 2),
+        App("com.google.ar.core", "Google Play Services for AR", removed = true, sizeMb = 47),
+        App("com.google.android.feedback", "Market Feedback Agent", removed = true, sizeMb = 1),
         App("org.mozilla.firefox", "Firefox", system = false, sizeMb = 88),
         App("org.thoughtcrime.securesms", "Signal", system = false, sizeMb = 54),
         App("com.spotify.music", "Spotify", system = false, sizeMb = 72),
@@ -226,6 +226,7 @@ object ScreenshotFixtures {
 
     private fun installApps(context: Context, shizukuInstalled: Boolean) {
         val packages = shadowOf(context.packageManager)
+        FixturePackageManager.removed = apps.filter { it.removed }.mapTo(HashSet()) { it.packageName }
         val all = apps + if (shizukuInstalled) listOf(App(SHIZUKU_PACKAGE_NAME, "Shizuku", system = false)) else emptyList()
         all.forEachIndexed { index, app ->
             packages.installPackage(PackageInfo().apply {
@@ -235,18 +236,17 @@ object ScreenshotFixtures {
                 firstInstallTime = NOV_16
                 applicationInfo = ApplicationInfo().apply {
                     packageName = app.packageName
-                    if (!app.removed) sourceDir = apk(context, app).path
+                    // A removed system app keeps its APK in the system image, as on a phone.
+                    sourceDir = apk(context, app).path
                     nonLocalizedLabel = app.label
                     uid = 10_100 + index
+                    // A removed app stays known to Android, without FLAG_INSTALLED: see FixturePackageManager.
                     flags = ApplicationInfo.FLAG_INSTALLED or (if (app.system) ApplicationInfo.FLAG_SYSTEM else 0)
                     enabled = !app.disabled
                 }
             })
             if (app.disabled) context.packageManager.setApplicationEnabledSetting(
                 app.packageName, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0)
-            // Robolectric keeps only the name of a removed package, so the Removed tab counts these apps
-            // but can't show their labels or ratings; no screenshot shows that tab.
-            if (app.removed) packages.deletePackage(app.packageName)
         }
     }
 

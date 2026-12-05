@@ -35,6 +35,15 @@ class ScreenshotTest(device: Device) : ScreenshotHarness(device) {
         capture("apps")
     }
 
+    /** The system apps removed from this profile, with their debloat ratings, ready to restore. */
+    @Test fun appsRemoved() {
+        launch()
+        waitForText(LIST_READY)
+        click("Removed · 4")
+        waitForText("Meta App Installer")
+        capture("apps-removed")
+    }
+
     /** One app's details; unfolded, beside the list it was opened from. */
     @Test fun appDetails() {
         launch()
