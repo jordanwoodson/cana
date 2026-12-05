@@ -47,15 +47,25 @@ manager=$("${adb[@]}" shell pm path --user 0 moe.shizuku.privileged.api | sed -n
 "${adb[@]}" shell "${manager%/*}/lib/x86_64/libshizuku.so"
 "${adb[@]}" shell wm dismiss-keyguard
 run_test() {
+  local expected=${2:-'[1-9][0-9]*'}
   "${adb[@]}" shell am instrument --user "$work_user" -w -e workUser "$work_user" -e class "$1" \
     io.github.jordanwoodson.cana.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$workdir/result"
-  if ! grep -Eq '^OK \([1-9][0-9]* tests?\)' "$workdir/result"; then
+  if ! grep -Eq "^OK \(${expected} tests?\)" "$workdir/result"; then
     "${adb[@]}" logcat -d -t 8000 -s PackageOps ActivityManager:W BroadcastQueue:W PackageManager:W | tail -120
     return 1
   fi
 }
-run_test io.github.samolego.canta.ops.WorkProfileAuthorizationTest
-run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#userAppRemovalIsScopedToPersonalAndWorkProfiles'
+authorization=io.github.samolego.canta.ops.WorkProfileAuthorizationTest
+removal='io.github.samolego.canta.ops.FoundationDeviceTest#userAppRemovalIsScopedToPersonalAndWorkProfiles'
+if [[ "$sdk" == 29 ]]; then
+  # Starting a second instrumentation force-stops the process Shizuku just
+  # launched for its provider. Android 10 can then kill the new test process
+  # when the old process's provider-publish timeout expires.
+  run_test "$authorization,$removal" 2
+else
+  run_test "$authorization"
+  run_test "$removal"
+fi
 if [[ "$sdk" == 36 ]]; then
   run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#interruptedPrivacyRecordIsSettledFromTheSelectedProfileWithoutReplaying'
   run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#changedKeyboardRequiresNewApprovalBeforeMutation'
