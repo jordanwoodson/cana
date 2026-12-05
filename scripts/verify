@@ -9,6 +9,7 @@
 #   scripts/verify                   run this repo's check before pushing (DEFAULT_TASKS below)
 #   scripts/verify <gradle args...>  run those instead, for example one task, or one test class:
 #                                    scripts/verify <unit test task> --tests '*.SomeTest'
+#   VERIFY_MAX_BUILDS defaults to 3 concurrent builds per user. Set it to 0 to run unlimited.
 #
 # On success it prints at most 6 lines: what ran and how long it took, unit-test totals, the lint
 # summary, the APKs built and the log path. On failure it prints at most 60: the failed tasks,
@@ -32,6 +33,56 @@ if [ ! -x ./gradlew ]; then
 fi
 if [ $# -gt 0 ]; then args=("$@"); else args=("${DEFAULT_TASKS[@]}"); fi
 
+notice_lines=0
+acquire_slot() {
+  local limit=${VERIFY_MAX_BUILDS:-3} runtime slot_dir i file holder holders reason
+  if ! [[ $limit =~ ^(0|[1-9][0-9]*)$ ]] || ! [ "$limit" -ge 0 ] 2>/dev/null; then
+    echo "verify: VERIFY_MAX_BUILDS must be 0 or a positive integer" >&2
+    return 2
+  fi
+  if [[ $limit == 0 ]] || ! command -v flock >/dev/null; then
+    if [[ $limit == 0 ]]; then reason='VERIFY_MAX_BUILDS=0'; else reason='flock unavailable'; fi
+    echo "verify: unlimited concurrent builds ($reason)" >&2
+    notice_lines=1
+    return 0
+  fi
+
+  runtime=${XDG_RUNTIME_DIR:-/run/user/$UID}
+  [[ -d $runtime ]] || runtime=$HOME/.cache
+  slot_dir=$runtime/gradle-verify
+  (umask 077 && mkdir -p -- "$slot_dir") || return 2
+  # Serialize scans so a waiter always sees the new holder's name after a slot changes hands.
+  exec 8>>"$slot_dir/scan" || return 2
+  while :; do
+    flock 8 || return 2
+    holders=()
+    for ((i = 1; i <= limit; i++)); do
+      file=$slot_dir/slot-$i
+      # Open without truncating another holder's record. Never unlink a slot's locked inode.
+      exec 9<>"$file" || return 2
+      if flock -n -E 75 9; then
+        printf '%s (pid %s)\n' "${root##*/}" "$$" >"$file" || return 2
+        exec 8>&-
+        return 0
+      elif [[ $? != 75 ]]; then
+        return 2
+      fi
+      if (( ! notice_lines )); then
+        IFS= read -r holder <&9 || holder="slot $i"
+        holders+=("$holder")
+      fi
+      exec 9>&-
+    done
+    if (( ! notice_lines )); then
+      printf 'verify: waiting for a build slot; held by %s\n' "${holders[*]}" >&2
+      notice_lines=1
+    fi
+    flock -u 8 || return 2
+    sleep 1
+  done
+}
+acquire_slot || exit 2
+
 keep_logs=10
 logdir=$root/build/verify
 mkdir -p -- "$logdir" || exit 2
@@ -48,7 +99,10 @@ duration() {
 }
 
 # Gradle runs in the background so that an interrupt can stop it and still name the log.
-./gradlew --console=plain "${args[@]}" >"$log" 2>&1 </dev/null &
+# Keep the slot in this shell. On Linux also stop the Gradle client if the shell is killed.
+launcher=()
+if command -v setpriv >/dev/null; then launcher=(setpriv --pdeathsig TERM); fi
+"${launcher[@]}" ./gradlew --console=plain "${args[@]}" 9>&- >"$log" 2>&1 </dev/null &
 pid=$!
 interrupted() {
   kill -TERM "$pid" 2>/dev/null
@@ -61,6 +115,7 @@ trap 'interrupted 143' TERM
 wait "$pid"
 status=$?
 trap - INT TERM
+exec 9>&-
 
 set -- "$logdir"/verify-*.log
 while [ $# -gt "$keep_logs" ]; do rm -f -- "$1"; shift; done
@@ -176,14 +231,14 @@ if [ "$status" -eq 0 ]; then
       size=$(awk -v b="$(wc -c <"$apk")" 'BEGIN { printf "%.1f MB", b / 1048576 }')
       apk_list+="${apk#./} ($size)"$'\n'
     done
-    if [ $((lines + ${#apks[@]})) -le 5 ]; then
+    if [ $((notice_lines + lines + ${#apks[@]})) -le 5 ]; then
       while IFS= read -r line; do [ -n "$line" ] && say "apk: $root/$line"; done <<<"$apk_list"
     else
       say "apks in $root: $(printf '%s' "$apk_list" | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')"
     fi
   fi
 
-  emit 5
+  emit $((5 - notice_lines))
   exit 0
 fi
 
@@ -278,5 +333,5 @@ elif [ -z "$failed" ]; then
   say "$(awk 'NF { l[++n] = $0 } END { for (i = (n > 15 ? n - 14 : 1); i <= n; i++) print "  " l[i] }' "$log" | strip_root)"
 fi
 
-emit 59
+emit $((59 - notice_lines))
 exit "$status"
