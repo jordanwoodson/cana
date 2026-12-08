@@ -140,7 +140,7 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
                     val choices = ActionChoices.forSelection(listOf(app), app.isUninstalled)
                     val uninstallChoice = if (!app.isUninstalled && choices.primary != PackageAction.UNINSTALL) PackageAction.UNINSTALL else null
                     val remaining = (choices.reversible + choices.removing).filterNot { it == uninstallChoice }
-                    val destructivePrimary = choices.primary in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA, PackageAction.REMOVE_UPDATES)
+                    val destructivePrimary = choices.primary.let { it.removes || it == PackageAction.REMOVE_UPDATES }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {

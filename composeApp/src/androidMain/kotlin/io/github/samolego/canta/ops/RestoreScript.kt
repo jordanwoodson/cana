@@ -4,9 +4,17 @@ import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.data.proto.OperationRecord
 import org.json.JSONObject
 
-data class RestorePlan(val commands: List<List<String>>, val notes: List<String> = emptyList()) {
-    /** True when undoing takes an app away again; only then does the undo need the safety check and its list. */
-    val removes: Boolean get() = commands.any { it.getOrNull(1) in REMOVING_VERBS }
+/**
+ * [removes] is true when undoing takes an app away again; only then does the undo need the safety check and its
+ * list. [RestoreScript.plan] sets it from what the commands do to the app, not only from their verbs:
+ * `pm default-state` disables an app whose manifest disables it, and is counted as removing unless the record
+ * shows the app was enabled before.
+ */
+data class RestorePlan(
+    val commands: List<List<String>>,
+    val notes: List<String> = emptyList(),
+    val removes: Boolean = commands.any { it.getOrNull(1) in REMOVING_VERBS },
+) {
 
     companion object {
         val REMOVING_VERBS = setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend")
@@ -30,11 +38,15 @@ object RestoreScript {
             require(appId in 10_000 until 100_000) { "Invalid app UID" }
             return (record.userId.toLong() * 100_000 + appId).also { require(it <= Int.MAX_VALUE) }.toInt()
         }
+        var disables = false
         fun enabled(target: String) {
             val verb = when (before.getInt("enabledSetting")) {
                 0 -> "default-state"; 1 -> "enable"; 2 -> "disable"; 3 -> "disable-user"; 4 -> "disable-until-used"
                 else -> error("Unknown enabled state")
             }
+            // The default state is whatever the manifest says, so it disables the app unless the record shows
+            // that the app was enabled in it.
+            if (verb == "default-state") disables = disables || !(before.has("enabled") && before.getBoolean("enabled"))
             command("pm", verb, "--user", user, target)
         }
         when (record.action) {
@@ -120,9 +132,10 @@ object RestoreScript {
             notes += "Removed update APK files for $pkg cannot be restored automatically. Reinstall the previous update APK if needed."
         }
         val essential = SafetyPolicy.protectedPackages(CanaPackage.name)
-        if (pkg in essential && commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in RestorePlan.REMOVING_VERBS }) {
+        val removes = disables || commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in RestorePlan.REMOVING_VERBS }
+        if (pkg in essential && removes) {
             RestorePlan(emptyList(), notes + "Refused a destructive recovery action on essential package $pkg.")
-        } else RestorePlan(commands, notes)
+        } else RestorePlan(commands, notes, removes)
     } catch (e: Exception) {
         RestorePlan(emptyList(), listOf("Cannot safely reconstruct ${record.action} for ${record.packageName}: ${e.message}"))
     }

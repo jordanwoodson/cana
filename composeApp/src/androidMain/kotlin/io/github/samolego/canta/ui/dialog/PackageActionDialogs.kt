@@ -167,7 +167,7 @@ fun PackageActionConfirmation(
     val checked = impacts
     val warnings = if (cleanup) emptyMap() else safety.filter { it.key in included && it.value.warnings.isNotEmpty() }
     val includedApps = request.apps.filter { it.packageName in included }
-    val riskyRemoval = request.action in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA) &&
+    val riskyRemoval = request.action.removes &&
         includedApps.any { it.removalInfo in setOf(RemovalRecommendation.EXPERT, RemovalRecommendation.UNSAFE) }
     val skipped = request.requestedPackages.size - included.size
     val title = pluralStringResource(request.action.confirmationTitle(), included.size, included.size)
@@ -187,7 +187,7 @@ fun PackageActionConfirmation(
                     PackageAction.DISABLE -> Res.string.confirm_disable_consequence
                     else -> Res.string.plan_reversible
                 }))
-                if (request.action in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA))
+                if (request.action.removes)
                     Text(stringResource(Res.string.uninstall_profile_only))
                 if (cleanup) Text(stringResource(Res.string.update_cleanup_in_use))
                 inspectionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -278,8 +278,8 @@ fun PackageActionConfirmation(
             TextButton(enabled = checked != null && checked.none { it.packageName in included && it.error != null } && included.isNotEmpty() &&
                 (!needsConsent || warningsAccepted), onClick = {
                 onAgree(included, warnings.mapValues { (_, report) -> report.warnings.map { it.key }.toSet() })
-            }, colors = ButtonDefaults.textButtonColors(contentColor = if (request.action in setOf(PackageAction.UNINSTALL,
-                    PackageAction.UNINSTALL_KEEP_DATA, PackageAction.REMOVE_UPDATES)) MaterialTheme.colorScheme.error
+            }, colors = ButtonDefaults.textButtonColors(contentColor = if (request.action.removes ||
+                    request.action == PackageAction.REMOVE_UPDATES) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.primary)) { Text(stringResource(request.action.label)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },

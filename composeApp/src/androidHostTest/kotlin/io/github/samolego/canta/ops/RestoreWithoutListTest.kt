@@ -69,9 +69,9 @@ class RestoreWithoutListTest {
         // PackageOps.undo and the history's undo dialog only consult the safety check (and its list)
         // when the plan takes an app away.
         val restoring = listOf(
-            record("uninstall", """{"installed":true,"enabledSetting":0}"""),
+            record("uninstall", """{"installed":true,"enabled":true,"enabledSetting":0}"""),
             record("uninstall_keep_data", """{"installed":true}"""),
-            record("disable", """{"enabledSetting":0}"""),
+            record("disable", """{"enabled":true,"enabledSetting":0}"""),
             record("suspend", """{"suspended":false}"""),
         )
         for (record in restoring) {
@@ -83,6 +83,27 @@ class RestoreWithoutListTest {
         assertTrue(RestoreScript.plan(record("enable", """{"enabledSetting":3}""")).removes)
         assertTrue(RestoreScript.plan(record("unsuspend", """{"suspended":true}""")).removes)
         assertTrue(RestoreScript.plan(record("reinstall", """{"installed":false}""")).removes)
+    }
+
+    @Test fun undoingAnEnableIsJudgedByWhatTheAppWasBeforeNotByTheVerb() {
+        // `pm default-state` puts back what the manifest says: it disables an app whose manifest disables it.
+        val manifestDisabled = RestoreScript.plan(record("enable", """{"enabled":false,"enabledSetting":0}"""))
+        assertEquals(listOf(listOf("pm", "default-state", "--user", "0", APP)), manifestDisabled.commands)
+        assertTrue(manifestDisabled.removes)
+        // A record that does not say whether the app was enabled is checked too.
+        assertTrue(RestoreScript.plan(record("enable", """{"enabledSetting":0}""")).removes)
+        assertTrue(RestoreScript.plan(record("disable", """{"enabledSetting":0}""")).removes)
+        // Only a record of an app that was enabled in its default state restores without the check.
+        assertFalse(RestoreScript.plan(record("enable", """{"enabled":true,"enabledSetting":0}""")).removes)
+        assertFalse(RestoreScript.plan(record("enable", """{"enabled":true,"enabledSetting":1}""")).removes)
+    }
+
+    @Test fun anEssentialAppIsNotDisabledThroughItsDefaultState() {
+        val plan = RestoreScript.plan(OperationRecord(id = "e", packageName = "com.android.systemui", userId = 0,
+            action = "enable", previousState = """{"enabled":false,"enabledSetting":0}""", afterState = "{}",
+            completed = true, success = true, changed = true))
+        assertTrue(plan.commands.isEmpty())
+        assertTrue(plan.notes.single().startsWith("Refused"))
     }
 
     private fun record(action: String, state: String) = OperationRecord(id = action, packageName = APP, userId = 0,
