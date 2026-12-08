@@ -74,10 +74,15 @@ class InventoryRepository(
             // apps are, so they can be restored without a download.
             val cached = withContext(Dispatchers.IO) { bloatList.cached()?.let { parseMetadata(it) } }
             if (cached != null) {
+                // With a list on disk, only a download can change the ratings. When none is due (checked
+                // recently, updates off, offline) the cached list is final: no "Refreshing" banner that
+                // pushes the list down and back up on every start, and no second read of the list.
+                val fetch = refreshMetadata && (metadataLoader != null ||
+                    withContext(Dispatchers.IO) { bloatList.refreshDue(forceMetadata) })
                 val decorated = withContext(Dispatchers.IO) { apps.map { it.copy(bloatData = cached[it.packageName]) } }
-                publish { it.copy(apps = decorated, loading = false, loadingMetadata = refreshMetadata, loaded = true,
-                    stale = refreshMetadata, usageAvailable = usageAvailable) }
-                if (!refreshMetadata) return@withContext
+                publish { it.copy(apps = decorated, loading = false, loadingMetadata = fetch, loaded = true,
+                    stale = fetch, usageAvailable = usageAvailable) }
+                if (!fetch) return@withContext
             }
             val metadata = try {
                 withContext(Dispatchers.IO) {

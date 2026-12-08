@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.bloat.BloatListSource
+import io.github.samolego.canta.data.proto.AppSettingsProto
 import io.github.samolego.canta.generated.resources.Res
 import io.github.samolego.canta.generated.resources.bloat_list_missing
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,26 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
     }
 
     /**
+     * With a list [cached], whether [load] would go online now (the update settings allow it and
+     * there is a network) rather than return that list as it is. The apps screen says it is
+     * refreshing recommendations only when it is.
+     */
+    suspend fun refreshDue(forceRefresh: Boolean = false): Boolean {
+        val snapshot = settings.snapshot()
+        return shouldFetch(snapshot, BloatListSource.effectiveUrl(snapshot.bloatListUrl), forceRefresh)
+    }
+
+    private fun shouldFetch(snapshot: AppSettingsProto, url: String, forceRefresh: Boolean): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        if (manager?.activeNetwork == null) return false
+        val lastChecked = if (snapshot.bloatCacheUrl == url) snapshot.bloatLastCheckedMs else 0L
+        return BloatUpdatePolicy.shouldFetch(
+            System.currentTimeMillis(), lastChecked, snapshot.autoUpdateBloatList, forceRefresh,
+            snapshot.bloatUnmeteredOnly, manager.isActiveNetworkMetered,
+        )
+    }
+
+    /**
      * The cached list, refreshed when the update settings allow. Without a list it is always
      * downloaded (only "unmetered networks only" still applies), and [BloatListUnavailableException]
      * is thrown when that is not possible.
@@ -82,16 +103,10 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
             val current = cache.load()
             suspend fun currentOrUnavailable(cause: Throwable? = null): JSONObject =
                 current ?: throw BloatListUnavailableException(getString(Res.string.bloat_list_missing), cause)
-            val sameUrl = snapshot.bloatCacheUrl == url
-            val lastChecked = if (sameUrl) snapshot.bloatLastCheckedMs else 0L
-            val manager = context.getSystemService(ConnectivityManager::class.java)
-            if (manager?.activeNetwork == null) return@withLock currentOrUnavailable()
-            val now = System.currentTimeMillis()
-            if (!BloatUpdatePolicy.shouldFetch(
-                    now, lastChecked, snapshot.autoUpdateBloatList, forceRefresh || current == null,
-                    snapshot.bloatUnmeteredOnly, manager.isActiveNetworkMetered,
-                )) return@withLock currentOrUnavailable()
+            if (!shouldFetch(snapshot, url, forceRefresh || current == null)) return@withLock currentOrUnavailable()
 
+            val sameUrl = snapshot.bloatCacheUrl == url
+            val now = System.currentTimeMillis()
             val etag = if (sameUrl) snapshot.bloatEtag else ""
             // Also throttle failed attempts; repeatedly opening the app must not retry every time.
             settings.setBloatCacheMetadata(url, etag, now)

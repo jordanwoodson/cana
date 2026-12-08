@@ -30,7 +30,9 @@ import coil3.test.FakeImage
 import coil3.test.FakeImageLoaderEngine
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ui.CantaApp
+import io.github.samolego.canta.util.apps.UserProfile
 import io.github.samolego.canta.ui.theme.CantaTheme
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
@@ -115,9 +117,28 @@ abstract class ScreenshotHarness(private val device: Device) {
     protected fun waitForText(text: String) {
         val matcher = hasText(text, substring = true)
         try {
-            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(timeoutMillis = WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         } catch (e: Throwable) {
-            System.err.println("No '$text' on screen after 10 s. The screen:\n" + compose.onRoot(useUnmergedTree = false).printToString())
+            System.err.println("No '$text' on screen after ${WAIT_MS / 1000} s. The screen:\n" + compose.onRoot(useUnmergedTree = false).printToString())
+            throw e
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * Waits until no app list load is running. The list is read on background threads, which
+     * [compose]'s idle check does not see: without this a capture can land while it still runs.
+     */
+    private fun waitForInventory() {
+        val user = UserProfile.currentUserId
+        try {
+            compose.waitUntil(timeoutMillis = WAIT_MS) {
+                compose.waitForIdle()
+                CanaServices.getInstance().inventory.state(user).let { !it.loading && !it.loadingMetadata }
+            }
+        } catch (e: Throwable) {
+            System.err.println("The app list was still loading after ${WAIT_MS / 1000} s: " +
+                CanaServices.getInstance().inventory.state(user).copy(apps = emptyList()))
             throw e
         }
         compose.waitForIdle()
@@ -135,7 +156,7 @@ abstract class ScreenshotHarness(private val device: Device) {
     }
 
     protected fun capture(screen: String) {
-        compose.waitForIdle()
+        waitForInventory()
         compose.onRoot().captureRoboImage(
             "${screen}_${device.fileName}.png",
             RoborazziOptions(
@@ -145,5 +166,14 @@ abstract class ScreenshotHarness(private val device: Device) {
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0f),
             ),
         )
+    }
+
+    private companion object {
+        /**
+         * How long a wait may take before the test fails. Each wait ends as soon as its screen is
+         * there, usually in well under a second; the limit only needs to hold on a machine busy with
+         * other builds, where a run takes several times as long (10 s was too short there).
+         */
+        const val WAIT_MS = 60_000L
     }
 }

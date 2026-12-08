@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.net.ConnectivityManager
+import androidx.compose.runtime.snapshots.Snapshot
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.data.bloat.BloatListSource
@@ -154,6 +155,48 @@ class BloatListFirstStartTest {
         assertEquals(RemovalRecommendation.RECOMMENDED, rating(inventory.state(0)))
         assertEquals(RemovalRecommendation.RECOMMENDED, lists.guidance(url)[APP]?.removal)
         assertEquals(0, server.requestCount)
+    }
+
+    /** Every value of loadingMetadata ("Refreshing recommendations…" above the list) while [block] runs. */
+    private suspend fun bannerStates(inventory: InventoryRepository, block: suspend () -> Unit): List<Boolean> {
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        val observer = Snapshot.registerGlobalWriteObserver { seen += inventory.state(0).loadingMetadata }
+        try { block() } finally { observer.dispose() }
+        return seen.toList()
+    }
+
+    @Test fun startWithAFreshListShowsItWithoutARefreshBanner() = runBlocking {
+        cacheFile().writeText(list)
+        settings.setAutoUpdateBloatList(true)
+        settings.setBloatCacheMetadata(BloatListSource.effectiveUrl(url), "", System.currentTimeMillis())
+        val inventory = inventory(BloatListRepository(context, settings))
+        // Checked just now, online or offline: either way no download is due, so nothing is refreshing.
+        for (connected in listOf(true, false)) {
+            online(connected)
+            val banner = bannerStates(inventory) { inventory.refresh(0) }
+            assertTrue(banner.isNotEmpty())
+            assertFalse("no refresh banner when online=$connected", banner.any { it })
+            assertFalse(inventory.state(0).stale)
+            assertEquals(RemovalRecommendation.RECOMMENDED, rating(inventory.state(0)))
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test fun startWithAListDueForACheckShowsTheRefreshBannerUntilItEnds() = runBlocking {
+        cacheFile().writeText(list)
+        settings.setAutoUpdateBloatList(true)
+        settings.setBloatCacheMetadata(BloatListSource.effectiveUrl(url), "", 0L)
+        server.enqueue(MockResponse().setBody(list))
+        val inventory = inventory(BloatListRepository(context, settings))
+        val banner = bannerStates(inventory) { inventory.refresh(0) }
+        assertTrue(banner.any { it })
+        assertFalse(inventory.state(0).loadingMetadata)
+        assertEquals(1, server.requestCount)
+
+        // Pull to refresh always checks, even right after a check.
+        server.enqueue(MockResponse().setBody(list))
+        assertTrue(bannerStates(inventory) { inventory.refresh(0, forceMetadata = true) }.any { it })
+        assertEquals(2, server.requestCount)
     }
 
     @Test fun listConvertedFromTheArchiveStaysInUseUntilADownloadReplacesIt() = runBlocking {
