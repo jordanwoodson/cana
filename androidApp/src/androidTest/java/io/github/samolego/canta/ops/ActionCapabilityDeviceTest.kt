@@ -8,11 +8,14 @@ import io.github.samolego.canta.util.shizuku.ShizukuPackageInstallerUtils as Pac
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import io.github.samolego.canta.testing.SeededBloatList
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import rikka.shizuku.Shizuku
 
 class ActionCapabilityDeviceTest {
+    @get:Rule val list = SeededBloatList()
     @Test fun shellActionsAreVerifiedPerProfile() = runBlocking {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         withTimeout(30_000) { while (!Shizuku.pingBinder()) delay(100) }

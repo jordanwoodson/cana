@@ -1,6 +1,7 @@
 package io.github.samolego.canta.ui
 
 import io.github.samolego.canta.generated.resources.*
+import io.github.samolego.canta.testing.SeededBloatList
 import io.github.samolego.canta.testing.str
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,7 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class ShizukuLifecycleUiTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val list = SeededBloatList()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun profileAuthorizationSurvivesRecreationAndCanBeClosedAndReopened() {
         assumeFalse("Requires an unauthorized app", ShizukuPermission.isCantaAuthorized())

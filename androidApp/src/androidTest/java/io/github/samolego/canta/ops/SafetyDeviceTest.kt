@@ -5,11 +5,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import io.github.samolego.canta.testing.SeededBloatList
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import rikka.shizuku.Shizuku
 
 class SafetyDeviceTest {
+    @get:Rule val list = SeededBloatList()
     @Test fun probesBothProfilesAndRefusesCorePackagesAndUnconfirmedKeyboard() = runBlocking {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         withTimeout(30_000) { while (!Shizuku.pingBinder()) delay(100) }

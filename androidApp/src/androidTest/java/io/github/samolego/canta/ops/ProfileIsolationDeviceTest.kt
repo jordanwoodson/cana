@@ -6,11 +6,14 @@ import io.github.samolego.canta.util.apps.UserProfile
 import io.github.samolego.canta.util.shizuku.ShizukuUserUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import io.github.samolego.canta.testing.SeededBloatList
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 /** Requires an isolated emulator with Work and Clone profiles and the disposable fixture APK. */
 class ProfileIsolationDeviceTest {
+    @get:Rule val list = SeededBloatList()
     @Test fun parentRemovalAndUndoRefuseAndroidCascadeButChildRemovalStaysIsolated() = runBlocking {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val services = CanaServices.getInstance()

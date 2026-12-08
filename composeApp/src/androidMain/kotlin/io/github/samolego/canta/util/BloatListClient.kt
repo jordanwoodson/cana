@@ -82,6 +82,11 @@ internal class BloatListCache(private val file: File) {
         val response = client.fetch(url, if (current != null) etag else "")
         val data = response.data
             ?: return Updated(checkNotNull(current) { "Server returned 304 without a valid cached list" }, response.etag)
+        store(data)
+        return Updated(data, response.etag)
+    }
+
+    fun store(data: JSONObject) {
         file.parentFile?.mkdirs()
         val temporary = File(file.path + ".tmp")
         try {
@@ -90,6 +95,5 @@ internal class BloatListCache(private val file: File) {
         } finally {
             temporary.delete()
         }
-        return Updated(data, response.etag)
     }
 }

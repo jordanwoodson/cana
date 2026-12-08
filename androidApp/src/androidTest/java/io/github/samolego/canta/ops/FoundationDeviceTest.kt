@@ -9,7 +9,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import io.github.samolego.canta.testing.SeededBloatList
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +20,7 @@ import rikka.shizuku.Shizuku
 /** Run explicitly with adb -s emulator-5554; requires scripts/create-test-fixture.sh and Work user 10. */
 @RunWith(AndroidJUnit4::class)
 class FoundationDeviceTest {
+    @get:Rule val list = SeededBloatList()
     private val services get() = CanaServices.getInstance()
 
     @Before fun emulatorAndShizukuOnly() = runBlocking {

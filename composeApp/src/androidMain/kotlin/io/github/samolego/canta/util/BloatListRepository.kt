@@ -102,6 +102,20 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
         }
     }
 
+    /**
+     * Keeps [json] (in the UAD format) as the list for the configured URL, as a download that just
+     * finished would. Device tests use it so they run without a network.
+     */
+    @androidx.annotation.VisibleForTesting
+    suspend fun replaceCached(json: String) = withContext(Dispatchers.IO) {
+        refreshLock.withLock {
+            val url = BloatListSource.effectiveUrl(settings.snapshot().bloatListUrl)
+            BloatListCache(cacheFile(url)).store(parseBloatList(json))
+            generation.incrementAndGet()
+            settings.setBloatCacheMetadata(url, "", System.currentTimeMillis())
+        }
+    }
+
     companion object {
         private val refreshLock = Mutex()
         private val generation = java.util.concurrent.atomic.AtomicLong()
