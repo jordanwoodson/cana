@@ -31,6 +31,10 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
     private var lastSource: Pair<String, Long>? = null
     private var lastGuidance = emptyMap<String, BloatData>()
 
+    /** Runs between reading the cached list and keeping its ratings; tests use it to refresh the list there. */
+    @androidx.annotation.VisibleForTesting
+    internal var afterGuidanceRead: suspend () -> Unit = {}
+
     private fun cacheFile(url: String): File {
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
             .joinToString("") { "%02x".format(it) }
@@ -44,12 +48,16 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
     suspend fun guidance(configuredUrl: String): Map<String, BloatData> = withContext(Dispatchers.IO) {
         guidanceLock.withLock {
             val url = BloatListSource.effectiveUrl(configuredUrl)
-            if (url to generation.get() != lastSource) {
+            // Read before the cache: a refresh that lands while this parses moves the generation on, so the
+            // next check parses the new list instead of keeping the old ratings under the new generation.
+            val source = url to generation.get()
+            if (source != lastSource) {
                 val json = BloatListCache(cacheFile(url)).load() ?: load()
+                afterGuidanceRead()
                 lastGuidance = buildMap {
                     for (name in json.keys()) json.optJSONObject(name)?.let { put(name, BloatData.fromJson(it)) }
                 }
-                lastSource = url to generation.get()
+                lastSource = source
             }
             lastGuidance
         }
