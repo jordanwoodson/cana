@@ -41,6 +41,10 @@ class RestoreScriptTest {
                     "echo \"\$*\" >> " + RestoreScript.quote(log.absolutePath) + "\n")
                 setExecutable(true)
             }
+            java.io.File(dir, "pm").apply {
+                writeText("#!/bin/sh\necho 'package:test.app uid:1010153'\n")
+                setExecutable(true)
+            }
             fun run(policy: Int): String {
                 log.delete()
                 val script = RestoreScript.generate(listOf(record("metered", "{\"appId\":10153,\"meteredPolicy\":$policy}")))
@@ -55,6 +59,59 @@ class RestoreScriptTest {
             assertEquals("netpolicy remove restrict-background-blacklist 1010153", run(0))
             assertEquals("", run(1))
             assertEquals("netpolicy remove restrict-background-blacklist 1010153\nnetpolicy add restrict-background-whitelist 1010153", run(4))
+        } finally { dir.deleteRecursively() }
+    }
+    @Test fun uidRecoveryRunsOnlyWhileTheAppStillOwnsTheRecordedUid() {
+        val dir = java.nio.file.Files.createTempDirectory("cana-owner-test").toFile()
+        try {
+            val log = java.io.File(dir, "log")
+            val listing = java.io.File(dir, "listing")
+            // A fake pm that answers `pm list packages` with the listing file, and a cmd that records every call.
+            java.io.File(dir, "pm").apply {
+                writeText("#!/bin/sh\necho \"\$*\" >> " + RestoreScript.quote(log.absolutePath) +
+                    "\ncat " + RestoreScript.quote(listing.absolutePath) + "\n")
+                setExecutable(true)
+            }
+            java.io.File(dir, "cmd").apply {
+                writeText("#!/bin/sh\n[ \"\$2\" = list ] && exit 0\necho \"\$*\" >> " + RestoreScript.quote(log.absolutePath) + "\n")
+                setExecutable(true)
+            }
+            val script = RestoreScript.generate(listOf(
+                record("network", "{\"appId\":10153,\"networkRule\":0}", user = 0),
+                record("metered", "{\"appId\":10153,\"meteredPolicy\":1}"),
+            ))
+            fun run(pmOutput: String): Pair<Int, String> {
+                log.delete()
+                listing.writeText(pmOutput)
+                val process = ProcessBuilder("sh", "-c", script).apply {
+                    environment()["PATH"] = dir.absolutePath + ":" + environment()["PATH"]
+                    redirectErrorStream(true)
+                }.start()
+                val output = process.inputStream.bufferedReader().readText()
+                return process.waitFor() to (if (log.exists()) log.readText() else "") + output
+            }
+            // Owned by the recorded app: both settings are put back, as before.
+            val (owned, ownedLog) = run("package:test.app.extra uid:1010999\npackage:test.app uid:1010153\npackage:test.app uid:10153\n")
+            assertEquals(ownedLog, 0, owned)
+            assertTrue(ownedLog, ownedLog.contains("list packages -U --user 10 test.app"))
+            assertTrue(ownedLog, ownedLog.contains("list packages -U --user 0 test.app"))
+            assertTrue(ownedLog, ownedLog.contains("netpolicy add restrict-background-blacklist 1010153"))
+            assertTrue(ownedLog, ownedLog.contains("connectivity set-package-networking-enabled true test.app"))
+            // Several UIDs on one line, as newer Android versions print them.
+            val (several, severalLog) = run("package:test.app uid:10153,1010153\n")
+            assertEquals(severalLog, 0, several)
+            assertTrue(severalLog, severalLog.contains("netpolicy add restrict-background-blacklist 1010153"))
+            // Uninstalled, reinstalled under another UID, or only a package whose name contains it: nothing is changed.
+            for (other in listOf("", "package:test.app uid:1010200\npackage:test.app uid:10200\n",
+                    "package:test.app.extra uid:1010153\npackage:test.app.extra uid:10153\n")) {
+                val (code, text) = run(other)
+                assertEquals(text, 2, code)
+                assertFalse(text, text.contains("netpolicy add"))
+                assertFalse(text, text.contains("set-package-networking-enabled"))
+                assertTrue(text, text.contains("Skipped test.app (user 10)"))
+                assertTrue(text, text.contains("Skipped test.app (user 0)"))
+                assertTrue(text, text.contains("2 manual steps"))
+            }
         } finally { dir.deleteRecursively() }
     }
     @Test fun networkRecoveryUsesConnectivityInTheMainUserAndAManualStepInProfiles() {

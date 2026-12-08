@@ -9,12 +9,18 @@ import org.json.JSONObject
  * list. [RestoreScript.plan] sets it from what the commands do to the app, not only from their verbs:
  * `pm default-state` disables an app whose manifest disables it, and is counted as removing unless the record
  * shows the app was enabled before.
+ *
+ * [owner], when set, is the app a numeric UID in the commands belongs to: the restore script runs them only
+ * while that package still has that UID in that user, because Android gives a freed UID to the next app.
  */
 data class RestorePlan(
     val commands: List<List<String>>,
     val notes: List<String> = emptyList(),
     val removes: Boolean = commands.any { it.getOrNull(1) in REMOVING_VERBS },
+    val owner: AppUid? = null,
 ) {
+    data class AppUid(val packageName: String, val userId: Int, val uid: Int)
+
 
     companion object {
         val REMOVING_VERBS = setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend")
@@ -32,11 +38,13 @@ object RestoreScript {
         val pkg = record.packageName
         val commands = mutableListOf<List<String>>()
         val notes = mutableListOf<String>()
+        var owner: RestorePlan.AppUid? = null
         fun command(vararg args: String) { commands += args.toList() }
         fun uid(): Int {
             val appId = before.getInt("appId")
             require(appId in 10_000 until 100_000) { "Invalid app UID" }
             return (record.userId.toLong() * 100_000 + appId).also { require(it <= Int.MAX_VALUE) }.toInt()
+                .also { owner = RestorePlan.AppUid(pkg, record.userId, it) }
         }
         var disables = false
         fun enabled(target: String) {
@@ -92,6 +100,7 @@ object RestoreScript {
                     }
                 } else {
                     require(record.userId == 0) { "Legacy networking records are only safe in the system user" }
+                    if (before.has("appId")) uid()
                     command("cmd", "connectivity", "set-package-networking-enabled", before.getBoolean("networkEnabled").toString(), pkg)
                 }
             }
@@ -135,7 +144,7 @@ object RestoreScript {
         val removes = disables || commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in RestorePlan.REMOVING_VERBS }
         if (pkg in essential && removes) {
             RestorePlan(emptyList(), notes + "Refused a destructive recovery action on essential package $pkg.")
-        } else RestorePlan(commands, notes, removes)
+        } else RestorePlan(commands, notes, removes, owner)
     } catch (e: Exception) {
         RestorePlan(emptyList(), listOf("Cannot safely reconstruct ${record.action} for ${record.packageName}: ${e.message}"))
     }
@@ -156,16 +165,47 @@ object RestoreScript {
             append("failures=0\nmanual_steps=$manual\n")
             append("run() {\n  \"\$@\"\n  result=\$?\n  if [ \"\$result\" -ne 0 ]; then\n    failures=\$((failures + 1))\n    printf '%s\\n' \"Recovery command failed (\$result): \$*\" >&2\n  fi\n}\n")
             if (steps.any { it.second.commands.any { command -> command.firstOrNull() == "cana_metered" } }) append(METERED)
+            if (steps.any { it.second.owner != null && it.second.commands.isNotEmpty() }) append(APP_IS)
             for ((record, plan) in steps) {
                 fun comment(text: String) { append("# ").append(text.replace('\n', ' ').replace('\r', ' ')).append('\n') }
                 comment("${record.action}: ${record.packageName} (user ${record.userId})")
                 plan.notes.forEach { comment("MANUAL: $it") }
-                plan.commands.forEach { command -> append("run ").append(command.joinToString(" ", transform = ::quote)).append('\n') }
+                val owner = plan.owner?.takeIf { plan.commands.isNotEmpty() }
+                if (owner != null) append("if cana_app_is ").append(listOf(owner.packageName, owner.userId.toString(),
+                    owner.uid.toString()).joinToString(" ", transform = ::quote)).append("; then\n")
+                plan.commands.forEach { command ->
+                    if (owner != null) append("  ")
+                    append("run ").append(command.joinToString(" ", transform = ::quote)).append('\n')
+                }
+                if (owner != null) append("fi\n")
             }
             append("printf 'Recovery finished: %s failed commands; %s manual steps.\\n' \"\$failures\" \"\$manual_steps\"\n")
             append("[ \"\$failures\" -eq 0 ] || exit 1\n[ \"\$manual_steps\" -eq 0 ] || exit 2\n")
         }
     }
+
+    /**
+     * cana_app_is PACKAGE USER UID: succeeds when PACKAGE is installed in USER with UID; otherwise prints why the
+     * step is skipped and counts it as a manual step. `pm list packages` filters by substring, so the name is
+     * compared whole; newer Android versions may print several UIDs separated by commas.
+     */
+    private val APP_IS = """
+        |cana_app_is() {
+        |  cana_listed=${'$'}(pm list packages -U --user "${'$'}2" "${'$'}1" 2>/dev/null)
+        |  cana_match=
+        |  for cana_word in ${'$'}cana_listed; do
+        |    case "${'$'}cana_word" in
+        |      package:*) if [ "${'$'}cana_word" = "package:${'$'}1" ]; then cana_match=1; else cana_match=; fi ;;
+        |      uid:*) if [ -n "${'$'}cana_match" ]; then
+        |          case ",${'$'}{cana_word#uid:}," in *",${'$'}3,"*) return 0 ;; esac
+        |        fi ;;
+        |    esac
+        |  done
+        |  manual_steps=${'$'}((manual_steps + 1))
+        |  printf '%s\n' "Skipped ${'$'}1 (user ${'$'}2): it is not installed there or no longer has UID ${'$'}3, so its old setting was not put back."
+        |  return 1
+        |}
+        |""".trimMargin()
 
     /** cana_metered UID POLICY: puts a UID back on or off Android's metered data deny (bit 1) and allow (bit 4) lists. */
     private val METERED = """
