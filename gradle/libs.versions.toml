@@ -20,7 +20,6 @@ navigationMpp = "2.10.0"
 kotlinxSerialization = "1.12.0"
 kotlinxDatetime = "0.8.0"
 kotlinxCoroutines = "1.11.0"
-ktor = "3.6.1"
 activityCompose = "1.13.0"
 biometric = "1.4.0-alpha07"
 coreKtx = "1.19.1"
@@ -31,7 +30,6 @@ robolectric = "4.18.1"
 coil = "3.4.0"
 window = "1.5.1"
 androidJson = "0.0.20131108.vaadin1"
-# The OkHttp release ktor-client-okhttp uses; MockWebServer needs the same one.
 mockwebserver = "5.5.1"
 # Screenshot tests (composeApp/src/androidHostTest/.../screenshots, scripts/screenshots)
 roborazzi = "1.81.0"
@@ -79,9 +77,6 @@ kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-seria
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
-ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
-ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 # Screenshot tests (composeApp/src/androidHostTest/.../screenshots, scripts/screenshots)
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }

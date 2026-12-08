@@ -95,13 +95,11 @@ kotlin {
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.datetime)
-                implementation(libs.ktor.client.core)
             }
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.ktor.client.mock)
         }
         named("androidHostTest").dependencies {
             implementation(libs.robolectric)
@@ -121,7 +119,6 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.window)
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.biometric)
             implementation(libs.shizuku.api)
