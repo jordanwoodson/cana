@@ -24,20 +24,19 @@ class ManagementDeviceTest {
         withTimeout(30_000) { while (!Shizuku.pingBinder()) delay(100) }
         assertEquals(PackageManager.PERMISSION_GRANTED, Shizuku.checkSelfPermission())
     }
-    @Test fun mixedBatchUndoAndAllProfilePresetUseCapturedUsers() = runBlocking {
-        val peer = services.privacy.snapshot(pkg, 0, PrivacyAction.METERED).toString()
+    @Test fun batchUndoUsesCapturedUser() = runBlocking {
+        val peerEnabled = services.packageOps.getPackageInfo(pkg, 0)!!.applicationInfo!!.enabled
         val batch = UUID.randomUUID().toString()
         assertTrue(services.packageOps.setEnabled(pkg, 10, false, batchId = batch).success)
-        assertTrue(services.privacy.restrict(pkg, 10, PrivacyAction.METERED, batchId = batch).success)
         val captured = services.undo.lastBatch()
-        assertEquals(listOf("metered", "disable"), captured.map { it.action })
+        assertEquals(listOf("disable"), captured.map { it.action })
         assertTrue(captured.all { it.userId == 10 && it.batchId == batch })
+        assertEquals(peerEnabled, services.packageOps.getPackageInfo(pkg, 0)!!.applicationInfo!!.enabled)
         val undo = services.undo.undo(captured)
         assertEquals(undo.toString(), 0, undo.failureCount)
-        assertEquals(2, undo.successCount)
-        assertEquals(peer, services.privacy.snapshot(pkg, 0, PrivacyAction.METERED).toString())
+        assertEquals(1, undo.successCount)
         assertTrue(services.packageOps.getPackageInfo(pkg, 10)!!.applicationInfo!!.enabled)
-        assertEquals(2, services.undo.undo(captured).skippedCount)
+        assertEquals(1, services.undo.undo(captured).skippedCount)
     }
     @Test fun fingerprintChangeFindsRealReturnedWorkAppAndPostsNotification() = runBlocking {
         val originalState = services.management.state.first()

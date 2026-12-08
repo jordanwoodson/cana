@@ -35,7 +35,7 @@ class HistoryStore(private val dataStore: DurableStore<OperationHistory>, privat
     private val installationId: String? = null,
 ) {
     init { require(completedLimit > 0) }
-    /** One platform transaction at a time across package, privacy and system journals. */
+    /** One platform transaction at a time across the package and self-grant journals. */
     val mutationMutex = Mutex()
     private val presentationMutex = Mutex()
     private val activeOperations = MutableStateFlow<Set<String>>(emptySet())

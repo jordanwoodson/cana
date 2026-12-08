@@ -109,6 +109,8 @@ data class ManagementState(
     @ProtoNumber(3) val notifiedChanges: String = "",
 )
 
+/** Reserved: the privacy controls were removed and Cana no longer reads `privacy_desired.pb`. The models
+ * stay declared so the field numbers are never reused. */
 @Serializable
 data class NetworkBlock(
     @ProtoNumber(1) val packageName: String = "",
@@ -122,6 +124,7 @@ data class NetworkBlock(
     @ProtoNumber(9) val checkedAtMs: Long = 0,
 )
 
+/** Reserved, see [NetworkBlock]. */
 @Serializable
 data class PrivacyDesiredState(
     @ProtoNumber(1) val networkBlocks: List<NetworkBlock> = emptyList(),

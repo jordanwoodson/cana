@@ -5,7 +5,6 @@ import io.github.samolego.canta.ui.AppListLoadingDeviceTest
 import io.github.samolego.canta.ui.AppSizeUiTest
 import io.github.samolego.canta.ui.CategoryFilterDeviceTest
 import io.github.samolego.canta.ui.PresetImportUiDeviceTest
-import io.github.samolego.canta.ui.PrivacyDisconnectedUiTest
 import io.github.samolego.canta.ui.SelectionUxDeviceTest
 import io.github.samolego.canta.ui.ShizukuAuthorizationUiTest
 import io.github.samolego.canta.ui.ShizukuLifecycleUiTest
@@ -23,7 +22,6 @@ import org.junit.runners.Suite
     AppListLoadingDeviceTest::class,
     PresetImportUiDeviceTest::class,
     SelectionUxDeviceTest::class,
-    PrivacyDisconnectedUiTest::class,
     ShizukuAuthorizationUiTest::class,
     ShizukuLifecycleUiTest::class,
     AppSizeUiTest::class,

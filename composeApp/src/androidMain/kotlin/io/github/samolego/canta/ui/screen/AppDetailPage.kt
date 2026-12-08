@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.toArgb
@@ -59,7 +58,6 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
     val scope = rememberCoroutineScope()
     val settingsUnavailable = stringResource(Res.string.app_settings_unavailable)
     val clipboard = LocalClipboard.current
-    var tab by rememberSaveable(target.packageName, target.userId) { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     var showRiskInfo by remember { mutableStateOf(false) }
     var showSizeInfo by remember { mutableStateOf(false) }
@@ -74,13 +72,7 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
         subtitle = profileName(target.userId),
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
-                listOf(Res.string.app_overview, Res.string.privacy).forEachIndexed { index, label ->
-                    Tab(tab == index, onClick = { tab = index }, text = { Text(stringResource(label), maxLines = 1) })
-                }
-            }
             when {
-                tab == 1 -> Box(Modifier.padding(16.dp)) { io.github.samolego.canta.ui.dialog.PrivacyDialog(target.packageName, target.userId, embedded = true, onDismiss = { tab = 0 }) }
                 state.loading && app == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 app == null -> Column(Modifier.padding(24.dp)) {
                     Text(stringResource(Res.string.app_target_unavailable))

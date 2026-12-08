@@ -67,9 +67,7 @@ else
   run_test "$removal"
 fi
 if [[ "$sdk" == 36 ]]; then
-  run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#interruptedPrivacyRecordIsSettledFromTheSelectedProfileWithoutReplaying'
   run_test 'io.github.samolego.canta.ops.FoundationDeviceTest#changedKeyboardRequiresNewApprovalBeforeMutation'
   run_test io.github.samolego.canta.ops.SafetyDeviceTest
   run_test io.github.samolego.canta.ops.ActionCapabilityDeviceTest
-  run_test 'io.github.samolego.canta.ops.PrivacyDeviceTest#typedPrivacyActionsAndUndoPreservePeerAndCapturedValues'
 fi

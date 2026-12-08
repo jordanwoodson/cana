@@ -24,14 +24,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.samolego.canta.data.preset.CantaPresetStore
-import io.github.samolego.canta.data.proto.NetworkBlock
 import io.github.samolego.canta.data.proto.OperationRecord
 import io.github.samolego.canta.data.proto.PresetsListProto
 import io.github.samolego.canta.ops.CanaServices
-import io.github.samolego.canta.ops.PrivacyAction
 import io.github.samolego.canta.ui.screen.HistoryPage
 import io.github.samolego.canta.ui.screen.PresetsPage
-import io.github.samolego.canta.ui.screen.PrivacyDashboardPage
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PresetsViewModel
@@ -54,8 +51,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Populated release screens on an emulator, at its native font scale. Fixtures only change
  * app-owned stores, whose complete protobuf snapshots are restored in finally. No confirmation
- * that executes a package, system, undo, or privacy change is clicked. Privacy fixtures have no
- * consent/identity and require review, so background reconciliation cannot apply them either.
+ * that executes a package or undo change is clicked.
  */
 @SdkSuppress(minSdkVersion = 29)
 class PopulatedReleaseUiTest {
@@ -169,70 +165,6 @@ class PopulatedReleaseUiTest {
         }
     }
 
-    @Test fun privacyGroupsTwoRestrictionsAndCancelPreservesBoth() = runBlocking {
-        requireEmulator()
-        val services = CanaServices.getInstance()
-        services.privacy.initialize()
-        val original = CanaServices.getInstance().privacyData.data.first()
-        val block = NetworkBlock(packageName = packageName, userId = userId, appId = 0, status = "needs_review")
-        var mounted by mutableStateOf(true)
-        try {
-            val seeded = CanaServices.getInstance().privacyData.updateData {
-                it.copy(networkBlocks = listOf(block), meteredBlocks = listOf(block))
-            }
-            compose.setContent {
-                CantaTheme {
-                    CompositionLocalProvider(LocalCanaSnackbar provides SnackbarHostState()) {
-                        if (mounted) PrivacyDashboardPage {}
-                    }
-                }
-            }
-            waitForText(packageName)
-            waitForNoProgress()
-            // The shared package and Review action occur once; each restriction retains its control.
-            compose.onAllNodesWithText(packageName).assertCountEquals(1)
-            compose.onAllNodesWithText(str(Res.string.privacy_review)).assertCountEquals(1)
-            compose.onNodeWithText(packageName).performScrollTo().assertIsDisplayed()
-            // performScrollTo only reveals the nearest edge. Align the header near the viewport
-            // top so the first restriction is visible with the package it belongs to.
-            val dashboardScroll = compose.onNode(hasScrollAction())
-            val header = compose.onNodeWithText(packageName)
-            val inset = 8 * context.resources.displayMetrics.density
-            val distance = header.fetchSemanticsNode().boundsInRoot.top -
-                dashboardScroll.fetchSemanticsNode().boundsInRoot.top - inset
-            if (distance > 0) dashboardScroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
-            compose.waitForIdle()
-            header.assertIsDisplayed()
-            compose.onNodeWithText(str(PrivacyAction.METERED.title)).assertIsDisplayed()
-            capture("06-privacy-grouped-app")
-            listOf(PrivacyAction.METERED, PrivacyAction.NETWORK).forEachIndexed { index, action ->
-                val title = str(action.title)
-                compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
-                val forget = str(Res.string.privacy_forget_restriction, title)
-                compose.onNodeWithText(forget).performScrollTo().assertIsDisplayed()
-                capture("07${index}-privacy-restriction")
-                compose.onNodeWithText(forget).performClick()
-                compose.onNodeWithText(str(Res.string.privacy_forget_explanation)).assertIsDisplayed()
-                capture("08${index}-privacy-forget-review")
-                val explanation = compose.onNode(hasText(str(Res.string.privacy_forget_explanation)) and
-                    hasAnyAncestor(isDialog()))
-                assertTextNotClipped(explanation)
-                scrollDialogToBottom()
-                explanation.assertIsDisplayed()
-                compose.onNodeWithText(str(Res.string.cancel)).assertIsDisplayed()
-                capture("08${index}b-privacy-forget-guidance")
-                compose.onNodeWithText(str(Res.string.cancel)).performClick()
-                compose.onNodeWithText(str(Res.string.privacy_forget_explanation)).assertDoesNotExist()
-                assertEquals("Cancel must preserve both saved restrictions", seeded, CanaServices.getInstance().privacyData.data.first())
-            }
-            compose.onNodeWithText(str(Res.string.privacy_review)).performScrollTo().assertIsDisplayed()
-            capture("09-privacy-review-action")
-        } finally {
-            runCatching { compose.runOnIdle { mounted = false } }
-            withContext(NonCancellable) { CanaServices.getInstance().privacyData.updateData { original } }
-        }
-    }
-
     private fun requireEmulator() {
         check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "Use an emulator for populated UI fixtures" }
     }
@@ -256,16 +188,6 @@ class PopulatedReleaseUiTest {
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertTrue("Text layout was not available", layouts.isNotEmpty())
         assertTrue("The warning or target text is clipped", layouts.all { !it.hasVisualOverflow })
-    }
-
-    private fun scrollDialogToBottom() {
-        val body = compose.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
-        body.assert(hasScrollAction())
-        val range = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, range.maxValue()) }
-        compose.waitForIdle()
-        val finished = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        assertTrue("The end of the warning must be reachable", finished.maxValue() - finished.value() <= 1f)
     }
 
     private fun capture(name: String) {

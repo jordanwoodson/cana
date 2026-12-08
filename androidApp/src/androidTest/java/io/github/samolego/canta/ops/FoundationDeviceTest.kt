@@ -107,22 +107,6 @@ class FoundationDeviceTest {
         verify(services.packageOps.reinstall(name, work))
     }
 
-    @Test fun interruptedPrivacyRecordIsSettledFromTheSelectedProfileWithoutReplaying() = runBlocking {
-        val name = "io.github.jordanwoodson.cana.fixture"
-        val user = io.github.samolego.canta.util.apps.UserProfile.currentUserId
-        val action = PrivacyAction.BACKGROUND
-        val before = services.privacy.snapshot(name, user, action)
-        val id = java.util.UUID.randomUUID().toString()
-        services.history.append(io.github.samolego.canta.data.proto.OperationRecord(id = id, timestampMs = System.currentTimeMillis(), userId = user, packageName = name, action = action.key, previousState = before.toString()))
-        services.reconcileInterruptedJournals()
-        val record = services.history.records.first().single { it.id == id }
-        assertTrue(record.completed)
-        assertFalse(record.success)
-        assertFalse(record.changed)
-        assertTrue(SnapshotState.equal(before, SnapshotState.read(record.afterState)))
-        assertTrue(SnapshotState.equal(before, services.privacy.snapshot(name, user, action)))
-    }
-
     @Test fun changedKeyboardRequiresNewApprovalBeforeMutation() = runBlocking {
         val name = "io.github.jordanwoodson.cana.fixture"
         val user = io.github.samolego.canta.util.apps.UserProfile.currentUserId

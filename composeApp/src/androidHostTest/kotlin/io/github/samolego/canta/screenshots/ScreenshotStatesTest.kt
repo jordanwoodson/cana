@@ -5,8 +5,6 @@ import io.github.samolego.canta.generated.resources.history
 import io.github.samolego.canta.generated.resources.history_empty_title
 import io.github.samolego.canta.generated.resources.inventory_unavailable_title
 import io.github.samolego.canta.generated.resources.more_options_action
-import io.github.samolego.canta.generated.resources.privacy_dashboard
-import io.github.samolego.canta.generated.resources.privacy_dashboard_empty
 import io.github.samolego.canta.generated.resources.welcome_acknowledge
 import io.github.samolego.canta.generated.resources.welcome_continue
 import io.github.samolego.canta.generated.resources.welcome_skip
@@ -48,13 +46,6 @@ class ScreenshotStatesTest : ScreenshotHarness(Device.Phone) {
         openFromMenu(str(Res.string.history))
         waitForText(str(Res.string.history_empty_title))
         capture("history-empty")
-    }
-
-    @Test fun privacyEmpty() {
-        launch(privacy = false)
-        openFromMenu(str(Res.string.privacy_dashboard))
-        waitForText(str(Res.string.privacy_dashboard_empty))
-        capture("privacy-empty")
     }
 
     private fun openFromMenu(page: String) {

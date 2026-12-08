@@ -5,7 +5,6 @@ import io.github.samolego.canta.generated.resources.about_this_app
 import io.github.samolego.canta.generated.resources.history
 import io.github.samolego.canta.generated.resources.history_status_partial
 import io.github.samolego.canta.generated.resources.more_options_action
-import io.github.samolego.canta.generated.resources.privacy_dashboard
 import io.github.samolego.canta.generated.resources.welcome_title
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,13 +57,6 @@ class ScreenshotTest(device: Device) : ScreenshotHarness(device) {
         openFromMenu(str(Res.string.history))
         waitForText(str(Res.string.history_status_partial))
         capture("history")
-    }
-
-    @Test fun privacy() {
-        launch()
-        openFromMenu(str(Res.string.privacy_dashboard))
-        waitForText("Spotify")
-        capture("privacy")
     }
 
     private fun openFromMenu(page: String) {

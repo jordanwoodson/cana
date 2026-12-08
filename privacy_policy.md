@@ -1,14 +1,14 @@
 # Privacy Policy for Cana
 
-Updated September 30, 2026.
+Updated December 7, 2026.
 
 Cana manages Android apps and profiles locally using Shizuku. Cana has no analytics SDK, advertising SDK, developer account system, or developer-operated collection endpoint.
 
 ## Information on your device
 
-Cana reads package names, app versions, installation state, profile identifiers, and the permission or system settings needed for the controls you use. If you enable usage access, it can read app usage timestamps for sorting and filtering. It stores preferences, presets, desired privacy rules, and operation/recovery history in its private app storage. Diagnostic logs can contain package names, profile IDs, command results, and errors; the in-app log is bounded and kept in memory.
+Cana reads package names, app versions, installation state, profile identifiers, and the system settings needed for the controls you use. If you enable usage access, it can read app usage timestamps for sorting and filtering. It stores preferences, presets, and operation/recovery history in its private app storage. Diagnostic logs can contain package names, profile IDs, command results, and errors; the in-app log is bounded and kept in memory.
 
-Android protects this storage using its app sandbox. Operational history, pending batches, privacy rules, and management snapshots are excluded from Android backup and device transfer. Portable preferences and presets may be included if Android backup is enabled. Installation identity checks keep older restored operational records from being silently reapplied.
+Android protects this storage using its app sandbox. Operational history, pending batches, and management snapshots are excluded from Android backup and device transfer. Portable preferences and presets may be included if Android backup is enabled. Installation identity checks keep older restored operational records from being silently reapplied.
 
 ## Network requests
 
@@ -19,10 +19,10 @@ These downloads contact GitHub or the source URL you configure. The destination 
 ## Permissions and elevated access
 
 - Package visibility lists apps that Cana can inspect.
-- Shizuku grants elevated access for supported package, profile, permission, and system operations. Android and administrator restrictions still apply.
+- Shizuku grants elevated access for supported package, profile, and system operations. Android and administrator restrictions still apply.
 - Internet and network-state access support data downloads and update preferences.
 - Optional usage access supports last-used sorting/filtering.
-- Boot/package events schedule checks for desired rules and system-update changes. Notifications are optional.
+- Boot/package events schedule checks for system-update changes and unfinished operations. Notifications are optional.
 - Optional device authentication is handled by Android. Cana does not receive biometric templates or device credentials.
 
 ## Export and sharing

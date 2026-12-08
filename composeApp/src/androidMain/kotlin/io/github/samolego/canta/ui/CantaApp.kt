@@ -202,9 +202,6 @@ fun CantaApp(
                 if (!panes.twoPane) navController.popBackStack(Screen.Main.route, inclusive = false)
             }
         }
-        page(Screen.Privacy.route) {
-            io.github.samolego.canta.ui.screen.PrivacyDashboardPage { navController.navigateUp() }
-        }
         composable(Screen.Main.route) {
             if (panes.twoPane) io.github.samolego.canta.ui.screen.ListCompanionPane(
                 appListViewModel, AppsType.entries[listState.pager.currentPage])

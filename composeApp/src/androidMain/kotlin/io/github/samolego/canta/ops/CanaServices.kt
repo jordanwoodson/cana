@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import io.github.samolego.canta.data.HistoryStore
 import io.github.samolego.canta.data.FileHistoryArchive
-import io.github.samolego.canta.data.PrivacyStore
 import io.github.samolego.canta.data.ManagementStore
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.BloatListRepository
@@ -27,7 +26,6 @@ import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.data.HistorySerializer
 import io.github.samolego.canta.data.ManagementSerializer
-import io.github.samolego.canta.data.PrivacySerializer
 import io.github.samolego.canta.data.preset.CantaPresetStore
 import io.github.samolego.canta.data.preset.presetsStore
 import io.github.samolego.canta.data.settingsStore
@@ -49,7 +47,6 @@ class CanaServices private constructor(context: Context) {
     val presetData = presetsStore(storage("presets.pb"))
     val batchData = store("operation_batches.pb", BatchSerializer)
     val historyData = store("operation_history.pb", HistorySerializer)
-    val privacyData = store("privacy_desired.pb", PrivacySerializer)
     val managementData = store("management.pb", ManagementSerializer)
 
     val settings = CantaSettings(settingsStore(storage("app_settings.pb")))
@@ -75,11 +72,9 @@ class CanaServices private constructor(context: Context) {
         FileHistoryArchive(File(appContext.noBackupFilesDir, "history-archive")), installationId = installationId)
     val packageOps = PackageOps(appContext, history, safety, shell)
     val selfGrants = SelfGrants(appContext, shell, history)
-    val desiredPrivacy = PrivacyStore(privacyData)
-    val journal = OperationJournal(appContext, history)
-    val privacy = PrivacyOps(appContext, shell, history, desiredPrivacy, safety, journal)
+    val journal = OperationJournal(history)
     val presets = PresetOps(packageOps, batches)
-    val undo = UndoCoordinator(history, packageOps, privacy, batches)
+    val undo = UndoCoordinator(history, packageOps, batches)
     val management = ManagementStore(managementData)
     val ota = OtaRepository(appContext, management, history)
 
@@ -90,15 +85,7 @@ class CanaServices private constructor(context: Context) {
             try { history.bindInstallation(installationId) }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { LogUtils.e("CanaServices", "Could not validate operation history installation", e) }
-            try { privacy.initialize() }
-            catch (e: CancellationException) { throw e }
-            catch (e: Exception) { LogUtils.e("CanaServices", "Could not validate saved privacy installation", e) }
         }
-        Shizuku.addBinderDeadListener { scope.launch {
-            try { privacy.markDisconnected() }
-            catch (e: CancellationException) { throw e }
-            catch (e: Exception) { LogUtils.e("CanaServices", "Could not update disconnected privacy state", e) }
-        } }
         scope.launch {
             var observed: Set<String>? = null
             combine(history.state, batchStore.state) { history, batches -> history to batches }
@@ -130,15 +117,12 @@ class CanaServices private constructor(context: Context) {
     }
 
     suspend fun reconcileInterruptedJournals() {
-        val privacyActions = PrivacyAction.entries.map { it.key }.toSet() + setOf("network_reapply", "metered_reapply",
-            "network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")
-        val actions = privacyActions + ManagementPolicy.retiredActions + "self_grant_usage_stats"
+        val actions = ManagementPolicy.retiredActions + "self_grant_usage_stats"
         journal.reconcileInterrupted(actions::contains) { record ->
             when (record.action) {
                 // Cana can no longer read these; the record is closed with an unknown result and stays in the restore script.
                 in ManagementPolicy.retiredActions -> error("${record.action} is no longer supported")
-                "self_grant_usage_stats" -> selfGrants.snapshot(record.action)
-                else -> privacy.interruptedSnapshot(record)
+                else -> selfGrants.snapshot(record.action)
             }
         }
     }
@@ -152,10 +136,9 @@ class CanaServices private constructor(context: Context) {
                 reconcileInterruptedJournals()
                 selfGrants.grantMissing()
                 packageOps.reconcilePending()
-                privacy.reapplyDesired()
-            } else privacy.markDisconnected()
+            }
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { LogUtils.e("CanaServices", "Could not reconcile grants and desired state", e) }
+        catch (e: Exception) { LogUtils.e("CanaServices", "Could not reconcile grants and pending operations", e) }
     }
 
     fun onSystemEvent() { ensureGrants() }

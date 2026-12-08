@@ -74,14 +74,14 @@ check before starting an emulator: it shows what moved.
   (`.claude/settings.json`) and, through `~/.local/share/agent-hooks`, for Codex and Antigravity.
   Never make the check pass by raising a tolerance or deleting a case.
 - The tests are in `composeApp/src/androidHostTest/kotlin/io/github/samolego/canta/screenshots/`:
-  `ScreenshotTest` draws welcome, apps (the Installed and the Removed tab), app details, history and
-  privacy on the Motorola edge 2025 (`phone`), the Pixel 11 Pro Fold's cover display (`cover`) and
+  `ScreenshotTest` draws welcome, apps (the Installed and the Removed tab), app details and history
+  on the Motorola edge 2025 (`phone`), the Pixel 11 Pro Fold's cover display (`cover`) and
   its inner display unfolded with the hinge (`unfolded`); `ScreenshotStatesTest` draws, on the phone
   only, the Shizuku step of the welcome for each Shizuku state, the apps screen when the debloat
-  list can't be loaded, and the empty history and privacy pages. Cana is always dark, so there is no
+  list can't be loaded, and the empty history page. Cana is always dark, so there is no
   separate light or night image.
 - `ScreenshotFixtures` is the fixed device every image starts from: the apps and their APK sizes,
-  the cached debloat list, history, privacy rules and a fake Shizuku server, written before
+  the cached debloat list, history and a fake Shizuku server, written before
   `CanaServices` starts. `FixturePackageManager` (a Robolectric shadow) keeps removed apps as
   Android does, known but not installed, so the Removed tab shows their names. No
   network, UTC, US English. Keep dates, versions, timings and Cana's own package name

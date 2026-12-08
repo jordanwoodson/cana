@@ -15,7 +15,7 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 
-/** Lifecycle acceptance uses fake execution callbacks; no package or privacy setting is mutated. */
+/** Lifecycle acceptance uses fake execution callbacks; no package or setting is mutated. */
 class BatchLifecycleDeviceTest {
     @Test fun terminalJournalPublishedBeforePendingItemStillSettlesTheBatch() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

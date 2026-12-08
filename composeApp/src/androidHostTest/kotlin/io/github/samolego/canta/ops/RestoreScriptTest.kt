@@ -23,18 +23,59 @@ class RestoreScriptTest {
             assertFalse("Export must not run a removal without Cana's live profile guard", marker.exists())
         } finally { dir.deleteRecursively() }
     }
-    @Test fun meteredRecoveryCancelsDesiredReapplyBeforeRestoringPolicy() {
+    @Test fun meteredRecoveryRestoresThePolicyForTheRecordedUid() {
         val plan = RestoreScript.plan(record("metered", "{\"appId\":10153,\"meteredPolicy\":0,\"desiredMetered\":false}"))
-        assertEquals(listOf("cana-privacy", "metered-desired-set", "test.app", "10", "10153", "false"), plan.commands.first())
+        assertEquals(listOf(listOf("cana_metered", "1010153", "0")), plan.commands)
+        assertTrue(plan.notes.isEmpty())
+        assertTrue(RestoreScript.plan(record("metered", "{\"appId\":9,\"meteredPolicy\":0}")).commands.isEmpty())
+        assertTrue(RestoreScript.plan(record("metered", "{\"appId\":10153,\"meteredPolicy\":2}")).commands.isEmpty())
     }
-    @Test fun workNetworkRecoveryUsesRecordedUidAdapterWithoutDisablingSharedChain() {
-        val plan = RestoreScript.plan(record("network", "{\"appId\":10123,\"networkRule\":1,\"chainEnabled\":false,\"desiredBlock\":false}"))
-        assertTrue(plan.notes.toString(), plan.notes.isEmpty())
-        assertEquals(listOf("cana-privacy", "network-set", "test.app", "10", "10123", "1"), plan.commands.last())
-        assertEquals(listOf("cana-privacy", "desired-set", "test.app", "10", "10123", "false"), plan.commands.first())
+    @Test fun meteredRecoveryScriptMovesTheUidBetweenNetpolicyLists() {
+        val dir = java.nio.file.Files.createTempDirectory("cana-metered-test").toFile()
+        try {
+            val log = java.io.File(dir, "log")
+            // A fake cmd that lists 1010153 as denied and records every change.
+            java.io.File(dir, "cmd").apply {
+                writeText("#!/bin/sh\ncase \"\$3\" in\n  restrict-background-blacklist) [ \"\$2\" = list ] && { echo 'Restrict background blacklisted UIDs: 1010153 1010200'; exit 0; } ;;\n" +
+                    "  restrict-background-whitelist) [ \"\$2\" = list ] && { echo 'Restrict background whitelisted UIDs: none'; exit 0; } ;;\nesac\n" +
+                    "echo \"\$*\" >> " + RestoreScript.quote(log.absolutePath) + "\n")
+                setExecutable(true)
+            }
+            fun run(policy: Int): String {
+                log.delete()
+                val script = RestoreScript.generate(listOf(record("metered", "{\"appId\":10153,\"meteredPolicy\":$policy}")))
+                val process = ProcessBuilder("sh", "-c", script).apply {
+                    environment()["PATH"] = dir.absolutePath + ":" + environment()["PATH"]
+                    redirectErrorStream(true)
+                }.start()
+                val output = process.inputStream.bufferedReader().readText()
+                assertEquals(output, 0, process.waitFor())
+                return if (log.exists()) log.readText().trim() else ""
+            }
+            assertEquals("netpolicy remove restrict-background-blacklist 1010153", run(0))
+            assertEquals("", run(1))
+            assertEquals("netpolicy remove restrict-background-blacklist 1010153\nnetpolicy add restrict-background-whitelist 1010153", run(4))
+        } finally { dir.deleteRecursively() }
+    }
+    @Test fun networkRecoveryUsesConnectivityInTheMainUserAndAManualStepInProfiles() {
+        val main = RestoreScript.plan(record("network", "{\"appId\":10123,\"networkRule\":1,\"chainEnabled\":false,\"desiredBlock\":false}", user = 0))
+        assertEquals(listOf(listOf("cmd", "connectivity", "set-package-networking-enabled", "true", "test.app")), main.commands)
+        val blocked = RestoreScript.plan(record("network_reapply", "{\"appId\":10123,\"networkRule\":2}", user = 0))
+        assertEquals("false", blocked.commands.single()[3])
+        val profile = RestoreScript.plan(record("network", "{\"appId\":10123,\"networkRule\":0}"))
+        assertTrue(profile.commands.isEmpty())
+        assertTrue(profile.notes.single().contains("Restart the device"))
+        assertTrue(RestoreScript.plan(record("network", "{\"appId\":10123,\"networkRule\":2}")).notes.single().contains("cannot be reapplied"))
         val script = RestoreScript.generate(listOf(record("network", "{\"appId\":10123,\"networkRule\":1}")))
-        assertTrue(script.contains("PrivacyRecovery"))
+        assertFalse(script.contains("app_process"))
         assertFalse(script.contains("set-chain3-enabled"))
+        assertTrue(script.contains("manual_steps=1"))
+    }
+    @Test fun savedRestrictionRecordsNeedNoRecovery() {
+        for (action in listOf("network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")) {
+            val plan = RestoreScript.plan(record(action, "{\"appId\":10123,\"desiredBlock\":true,\"desiredMetered\":true}"))
+            assertEquals(action, RestorePlan(emptyList()), plan)
+        }
     }
     @Test fun exemptStandbyAndImmutablePermissionsAreNotRestoredWithInvalidCommands() {
         val background = RestoreScript.plan(record("background", "{\"runAnyInBackground\":\"default\",\"standbyBucket\":5}"))
@@ -75,8 +116,7 @@ class RestoreScriptTest {
         assertEquals(listOf("cmd", "appops", "set", "--user", "10", "test.app", "RUN_ANY_IN_BACKGROUND", "foreground"), background.commands.first())
         assertEquals(listOf("am", "set-standby-bucket", "--user", "10", "test.app", "20"), background.commands.last())
         val metered = RestoreScript.plan(record("metered", "{\"appId\":10083,\"meteredPolicy\":4}"))
-        assertEquals(listOf("cana-privacy", "metered-set", "test.app", "10", "10083", "4"), metered.commands.single())
-        assertFalse(metered.commands.any { it.last() == "10083" })
+        assertEquals(listOf("cana_metered", "1010083", "4"), metered.commands.single())
         val permissions = RestoreScript.plan(record("permissions", "{\"permissions\":[{\"name\":\"android.permission.CAMERA\",\"granted\":true,\"flags\":1}]}"))
         assertTrue(permissions.commands.any { it.take(2) == listOf("pm", "grant") })
         assertTrue(permissions.commands.any { it.last() == "user-set" })

@@ -1,6 +1,6 @@
 ---
 title: Cana - Features
-description: App, privacy, and profile management with reviewed changes and recovery history.
+description: App and profile management with reviewed changes and recovery history.
 ---
 # Features
 
@@ -12,7 +12,7 @@ Installed and Removed tabs identify the current view. The active profile stays v
 
 Selected apps stay selected when you change the view. The selection bar reports both the total and how many are hidden, and lets you review or clear the whole selection.
 
-Each app has an Overview and a Privacy screen. The Overview names the list that supplied a recommendation when the list declares a `source`. Android Settings opens for the selected profile when supported. The profile comparison screen shows installed, removed, absent, disabled, suspended, and unavailable states. Saved privacy intent is labeled separately from verified enforcement.
+Each app has a details page. It names the list that supplied a recommendation when the list declares a `source`. Android Settings opens for the selected profile when supported.
 
 ## Folded and unfolded
 
@@ -28,15 +28,9 @@ Batches keep their progress outside the initiating screen. Stop lets the current
 
 History groups operations by batch and retains recovery information. Uncertain outcomes remain eligible for investigation; they are not presented as verified success. Reinstalling an app cannot recreate deleted data or an old APK payload.
 
-## Privacy controls
-
-Depending on Android support, Cana can revoke selected runtime permissions, restrict background activity, deny metered background data, or apply a supported network restriction. Shared UIDs and critical roles require review. The privacy dashboard distinguishes saved intent, verified state, unavailable access, failures, and rules needing fresh consent.
-
-Saved rules are tied to the installation and package identity. Changed identities require review; forgetting a stale rule removes Cana's saved intent without modifying a different app's reused UID. Shizuku availability and Android scheduling affect when rules can be checked.
-
 ## Presets
 
-Presets can include package removals and privacy settings. Import review shows new or updated preset identity, action differences, profile mismatches, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the selected profiles before any actions run. Missing entries remain visible rather than being silently removed from the preset.
+Presets hold package removals. Import review shows new or updated preset identity, action differences, profile mismatches, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the selected profiles before any actions run. Missing entries remain visible rather than being silently removed from the preset.
 
 ## Recommendations and accessibility
 

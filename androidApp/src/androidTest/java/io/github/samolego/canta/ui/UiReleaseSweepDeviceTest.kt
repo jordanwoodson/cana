@@ -64,7 +64,7 @@ import java.util.concurrent.TimeUnit
  * Visual release smoke coverage. Run on an emulator at each desired native font scale/width.
  * Screenshots and semantics are written to targetContext.getExternalFilesDir(null)/ui-sweep.
  *
- * No package, system, privacy, preset, or history operations are executed. Inventory fixtures
+ * No package, system, preset, or history operations are executed. Inventory fixtures
  * are in memory only, and the temporary onboarding preference is restored in finally.
  * Shizuku-dependent screens show their real disconnected states when Shizuku is absent.
  * This deliberately does not replace connected operation/device tests.
@@ -188,12 +188,10 @@ class UiReleaseSweepDeviceTest {
 
             if (startAt == "main" || startAt == "details") {
                 compose.onNodeWithText(apps.first().name).performClick()
-                text(Res.string.app_overview).assertIsDisplayed()
+                text(Res.string.about_this_app).assertIsDisplayed()
                 capture("09-app-overview")
                 text(Res.string.open_android_settings).performScrollTo().assertIsDisplayed()
                 capture("09b-app-overview-bottom")
-                text(Res.string.privacy).performClick()
-                capture("10-app-privacy")
                 description(Res.string.back).performClick()
             }
 
@@ -212,9 +210,6 @@ class UiReleaseSweepDeviceTest {
                 description(Res.string.back).performClick()
                 openPage(Res.string.history)
                 capture("17-history")
-                description(Res.string.back).performClick()
-                openPage(Res.string.privacy_dashboard)
-                capture("18-privacy-dashboard")
                 description(Res.string.back).performClick()
             }
 
@@ -299,7 +294,7 @@ class UiReleaseSweepDeviceTest {
         description(Res.string.back).assertIsDisplayed()
         compose.onNode(isPopup()).assertDoesNotExist()
         // The app bar's layout directly contains Back and the title container. Body headings
-        // may repeat the page title (for example Privacy dashboard's empty state).
+        // may repeat the page title (for example an empty state).
         val appBar = hasAnyChild(hasContentDescription(str(Res.string.back)) and hasClickAction())
         compose.onNode(hasText(str(title)) and !hasClickAction() and hasAnyAncestor(appBar))
             .assertIsDisplayed()

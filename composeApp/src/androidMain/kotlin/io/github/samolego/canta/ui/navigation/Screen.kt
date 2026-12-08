@@ -5,7 +5,6 @@ sealed class Screen(val route: String) {
     data object AppDetail : Screen("app/{userId}/{packageName}") {
         fun path(packageName: String, userId: Int) = "app/$userId/${android.net.Uri.encode(packageName)}"
     }
-    data object Privacy : Screen("privacy")
     data object Main : Screen("main")
     data object Logs : Screen("logs")
     data object History : Screen("history")

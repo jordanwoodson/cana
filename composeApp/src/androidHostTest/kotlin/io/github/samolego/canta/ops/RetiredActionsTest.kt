@@ -14,7 +14,7 @@ import java.nio.file.Files
 
 /**
  * History written by removed features: the Device settings page, the WRITE_SECURE_SETTINGS self-grant,
- * the Components tab and the Suspend action.
+ * the Components tab, the Suspend action and the privacy controls.
  */
 class RetiredActionsTest {
     // Exactly what the Device settings page stored for a captive-portal change and a Data Saver change.
@@ -116,5 +116,75 @@ class RetiredActionsTest {
         assertTrue(PendingPackageRecovery.handles("suspend"))
 
         assertTrue(PackageAction.entries.none { it.name == "SUSPEND" })
+    }
+
+    // What the privacy controls stored: a permission revoke, a background restriction, a metered data deny and
+    // a network block in a work profile, then the reapply and forget records of saved restrictions.
+    private fun privacy(id: String, action: String, previous: String, after: String, user: Int = 10) = OperationRecord(id = id,
+        batchId = "$id-batch", timestampMs = 10L + id.length, userId = user, packageName = "test.app", action = action,
+        completed = true, success = true, changed = true, resultMessage = "Applied", previousState = previous, afterState = after)
+    private val permissions = privacy("permissions", "permissions",
+        "{\"permissions\":[{\"name\":\"android.permission.CAMERA\",\"granted\":true,\"flags\":1}],\"snapshotSchema\":1}",
+        "{\"permissions\":[{\"name\":\"android.permission.CAMERA\",\"granted\":false,\"flags\":3}],\"snapshotSchema\":1}")
+    private val background = privacy("background", "background",
+        "{\"runAnyInBackground\":\"allow\",\"standbyBucket\":10,\"snapshotSchema\":1}",
+        "{\"runAnyInBackground\":\"ignore\",\"standbyBucket\":45,\"snapshotSchema\":1}")
+    private val metered = privacy("metered", "metered",
+        "{\"appId\":10123,\"meteredPolicy\":0,\"desiredMetered\":false,\"snapshotSchema\":1}",
+        "{\"appId\":10123,\"meteredPolicy\":1,\"desiredMetered\":true,\"snapshotSchema\":1}")
+    private val network = privacy("network", "network",
+        "{\"appId\":10123,\"networkRule\":0,\"chainEnabled\":true,\"desiredBlock\":false,\"snapshotSchema\":1}",
+        "{\"appId\":10123,\"networkRule\":2,\"chainEnabled\":true,\"desiredBlock\":true,\"snapshotSchema\":1}")
+    private val reapply = privacy("network_reapply", "network_reapply",
+        "{\"appId\":10123,\"networkRule\":0,\"chainEnabled\":true,\"snapshotSchema\":1}",
+        "{\"appId\":10123,\"networkRule\":2,\"chainEnabled\":true,\"snapshotSchema\":1}", user = 0)
+    private val forget = privacy("metered_forget", "metered_forget", "{\"desiredMetered\":true}", "{\"desiredMetered\":false}")
+
+    @Test fun oldPrivacyRecordsStillLoadAndTheRestoreScriptStillRestoresThem() = runBlocking {
+        val dir = Files.createTempDirectory("cana-retired").toFile()
+        try {
+            val file = dir.resolve("history.pb")
+            val store = HistoryStore(testStore(HistorySerializer, produceFile = { file }))
+            listOf(permissions, background, metered, network, reapply, forget).forEach { store.append(it) }
+            val records = HistoryStore(testStore(HistorySerializer, produceFile = { file })).records.first()
+            assertEquals(listOf("permissions", "background", "metered", "network", "network_reapply", "metered_forget"), records.map { it.id })
+
+            val plans = records.associate { it.id to RestoreScript.plan(it) }
+            assertTrue(plans.getValue("permissions").commands.contains(listOf("pm", "grant", "--user", "10", "test.app", "android.permission.CAMERA")))
+            assertEquals(listOf("cmd", "appops", "set", "--user", "10", "test.app", "RUN_ANY_IN_BACKGROUND", "allow"),
+                plans.getValue("background").commands.first())
+            assertEquals(listOf(listOf("cana_metered", "1010123", "0")), plans.getValue("metered").commands)
+            // Android lifts a profile's network block at the next restart, and nothing else can lift it.
+            assertTrue(plans.getValue("network").commands.isEmpty())
+            assertTrue(plans.getValue("network").notes.single().contains("Restart the device"))
+            assertEquals(listOf(listOf("cmd", "connectivity", "set-package-networking-enabled", "true", "test.app")),
+                plans.getValue("network_reapply").commands)
+            assertEquals(RestorePlan(emptyList()), plans.getValue("metered_forget"))
+
+            val script = RestoreScript.generate(records)
+            assertTrue(script.contains("cana_metered() {"))
+            assertTrue(script.contains("run 'cana_metered' '1010123' '0'"))
+            assertFalse(script.contains("app_process"))
+            assertTrue(script.contains("manual_steps=1"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun lastPrivacyBatchIsRefusedForUndoAndNoLongerRecoveredAsPending() {
+        val disable = OperationRecord(id = "disable", batchId = "package-batch", userId = 0, packageName = "test.app",
+            action = "disable", previousState = "{\"enabledSetting\":0}", completed = true, success = true, changed = true)
+        for (record in listOf(permissions, background, metered, network, reapply)) {
+            val records = listOf(disable, record)
+            val plans = listOf(PlannedBatch(id = "package-batch", completed = true), PlannedBatch(id = record.batchId, completed = true))
+            // Undo reaches the privacy record (and is refused), never the batch before it.
+            if (record.action in setOf("permissions", "background", "metered", "network"))
+                assertEquals(record.action, listOf(record), ManagementPolicy.lastBatch(records))
+            assertEquals(record.action, setOf("package-batch"), ManagementPolicy.undoableBatchIds(records, plans, null))
+        }
+        for (action in listOf("permissions", "background", "metered", "network", "network_reapply", "metered_reapply",
+            "network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")) {
+            assertTrue(action, action in ManagementPolicy.retiredActions)
+            // One left pending by an older Cana is closed as interrupted at startup, not settled as a package change.
+            assertFalse(action, PendingPackageRecovery.handles(action))
+        }
     }
 }

@@ -47,3 +47,16 @@
   changed: app-details_phone.png
   changed: app-details_unfolded.png
 
+2026-12-08T00:52Z  Claude Code (aed3609)
+  why: Privacy controls removed: no Privacy tab in app details; welcome bullet reworded
+  changed: app-details_cover.png
+  changed: app-details_phone.png
+  changed: app-details_unfolded.png
+  changed: welcome_cover.png
+  changed: welcome_phone.png
+  changed: welcome_unfolded.png
+  removed: privacy_cover.png
+  removed: privacy-empty_phone.png
+  removed: privacy_phone.png
+  removed: privacy_unfolded.png
+

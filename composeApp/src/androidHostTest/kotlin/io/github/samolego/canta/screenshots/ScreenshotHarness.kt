@@ -90,11 +90,10 @@ abstract class ScreenshotHarness(private val device: Device) {
         shizuku: ShizukuFixture = ShizukuFixture.READY,
         onboarded: Boolean = true,
         history: Boolean = true,
-        privacy: Boolean = true,
         bloatList: Boolean = true,
     ) {
         RuntimeEnvironment.setQualifiers(device.qualifiers)
-        ScreenshotFixtures.install(ApplicationProvider.getApplicationContext(), shizuku, onboarded, history, privacy, bloatList)
+        ScreenshotFixtures.install(ApplicationProvider.getApplicationContext(), shizuku, onboarded, history, bloatList)
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity { activity ->
             if (device.fold) {
                 val hinge = FoldingFeature(activity, state = FoldingFeature.State.FLAT, orientation = FoldingFeature.Orientation.VERTICAL)

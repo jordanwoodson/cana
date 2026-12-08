@@ -18,9 +18,10 @@ object RestoreScript {
         val commands = mutableListOf<List<String>>()
         val notes = mutableListOf<String>()
         fun command(vararg args: String) { commands += args.toList() }
-        fun desired(verb: String, field: String) {
-            val args = listOf("cana-privacy", verb, pkg, user, before.getInt("appId").toString(), before.getBoolean(field).toString())
-            commands += args + before.optString("savedConsent").takeIf { it.isNotEmpty() }?.let { listOf(it) }.orEmpty()
+        fun uid(): Int {
+            val appId = before.getInt("appId")
+            require(appId in 10_000 until 100_000) { "Invalid app UID" }
+            return (record.userId.toLong() * 100_000 + appId).also { require(it <= Int.MAX_VALUE) }.toInt()
         }
         fun enabled(target: String) {
             val verb = when (before.getInt("enabledSetting")) {
@@ -52,22 +53,24 @@ object RestoreScript {
                 if (before.getInt("standbyBucket") != 5)
                     command("am", "set-standby-bucket", "--user", user, pkg, before.getInt("standbyBucket").toString())
             }
+            // Privacy controls were removed from Cana; their old records are restored with plain shell commands.
             "metered", "metered_reapply" -> {
-                val appId = before.getInt("appId")
-                PrivacyPolicy.uid(record.userId, appId)
-                if (before.has("desiredMetered")) desired("metered-desired-set", "desiredMetered")
-                command("cana-privacy", "metered-set", pkg, user, appId.toString(), before.getInt("meteredPolicy").toString())
+                val policy = before.getInt("meteredPolicy")
+                require(policy in setOf(0, 1, 4, 5)) { "Unknown metered data policy" }
+                command("cana_metered", uid().toString(), policy.toString())
             }
-            "metered_desired_restore" -> desired("metered-desired-set", "desiredMetered")
-            "network_desired_restore" -> desired("desired-set", "desiredBlock")
-            "network_forget", "metered_forget" -> Unit // Forgetting old identity is intentionally not reversed.
+            // Saved restrictions are no longer reapplied, so there is nothing to put back for these.
+            "metered_desired_restore", "network_desired_restore", "network_forget", "metered_forget" -> Unit
             "network", "network_reapply" -> {
                 if (before.has("networkRule")) {
-                    PrivacyPolicy.uid(record.userId, before.getInt("appId"))
+                    uid()
                     val rule = before.getInt("networkRule")
                     require(rule in 0..2)
-                    if (before.has("desiredBlock")) desired("desired-set", "desiredBlock")
-                    command("cana-privacy", "network-set", pkg, user, before.getInt("appId").toString(), rule.toString())
+                    when {
+                        record.userId == 0 -> command("cmd", "connectivity", "set-package-networking-enabled", (rule != 2).toString(), pkg)
+                        rule == 2 -> notes += "The network block for $pkg in user ${record.userId} cannot be reapplied."
+                        else -> notes += "Restart the device to lift the network block on $pkg in user ${record.userId}."
+                    }
                 } else {
                     require(record.userId == 0) { "Legacy networking records are only safe in the system user" }
                     command("cmd", "connectivity", "set-package-networking-enabled", before.getBoolean("networkEnabled").toString(), pkg)
@@ -79,7 +82,7 @@ object RestoreScript {
                     val permission = permissions.getJSONObject(index)
                     val name = permission.getString("name")
                     val flags = permission.getInt("flags")
-                    if (!PrivacyPolicy.mutablePermission(flags)) continue
+                    if (flags and (4 or 16) != 0) continue // system- or policy-fixed
                     command("pm", "clear-permission-flags", "--user", user, pkg, name, "user-fixed", "user-set")
                     command("pm", if (permission.getBoolean("granted")) "grant" else "revoke", "--user", user, pkg, name)
                     val originalFlags = buildList { if (flags and 1 != 0) add("user-set"); if (flags and 2 != 0) add("user-fixed") }
@@ -117,8 +120,7 @@ object RestoreScript {
         RestorePlan(emptyList(), listOf("Cannot safely reconstruct ${record.action} for ${record.packageName}: ${e.message}"))
     }
 
-    fun generate(records: List<OperationRecord>, ownerUserId: Int = 0): String {
-        require(ownerUserId >= 0)
+    fun generate(records: List<OperationRecord>): String {
         val steps = records.asReversed().filter { it.changed || !it.completed }.map { record ->
             val plan = plan(record)
             val removals = plan.commands.filter { it.take(2) == listOf("pm", "uninstall") }
@@ -133,26 +135,31 @@ object RestoreScript {
             append("# Restores captured values in reverse history order. Review manual steps below.\n")
             append("failures=0\nmanual_steps=$manual\n")
             append("run() {\n  \"\$@\"\n  result=\$?\n  if [ \"\$result\" -ne 0 ]; then\n    failures=\$((failures + 1))\n    printf '%s\\n' \"Recovery command failed (\$result): \$*\" >&2\n  fi\n}\n")
-            if (steps.any { it.second.commands.any { command -> command.firstOrNull() == "cana-privacy" } }) {
-                val cana = quote(CanaPackage.name)
-                append("cana_privacy() {\n  cana_owner=\$1; shift\n  cana_apk=\$(pm path --user \"\$cana_owner\" $cana | sed -n 's/^package://p' | head -n 1)\n")
-                append("  [ -r \"\$cana_apk\" ] || { printf '%s\\n' 'Install Cana to use per-profile network recovery.' >&2; return 1; }\n")
-                append("  ${CanaPackage.ENVIRONMENT_VARIABLE}=$cana CLASSPATH=\"\$cana_apk\" app_process /system/bin io.github.samolego.canta.ops.PrivacyRecovery --owner-user \"\$cana_owner\" \"\$@\"\n}\n")
-
-            }
+            if (steps.any { it.second.commands.any { command -> command.firstOrNull() == "cana_metered" } }) append(METERED)
             for ((record, plan) in steps) {
                 fun comment(text: String) { append("# ").append(text.replace('\n', ' ').replace('\r', ' ')).append('\n') }
                 comment("${record.action}: ${record.packageName} (user ${record.userId})")
                 plan.notes.forEach { comment("MANUAL: $it") }
-                plan.commands.forEach { command ->
-                    val owner = runCatching { SnapshotState.read(record.previousState).optInt("ownerUserId", ownerUserId) }.getOrDefault(ownerUserId)
-                    require(owner >= 0)
-                    val argv = if (command.firstOrNull() == "cana-privacy") listOf("cana_privacy", owner.toString()) + command.drop(1) else command
-                    append("run ").append(argv.joinToString(" ", transform = ::quote)).append('\n')
-                }
+                plan.commands.forEach { command -> append("run ").append(command.joinToString(" ", transform = ::quote)).append('\n') }
             }
             append("printf 'Recovery finished: %s failed commands; %s manual steps.\\n' \"\$failures\" \"\$manual_steps\"\n")
             append("[ \"\$failures\" -eq 0 ] || exit 1\n[ \"\$manual_steps\" -eq 0 ] || exit 2\n")
         }
     }
+
+    /** cana_metered UID POLICY: puts a UID back on or off Android's metered data deny (bit 1) and allow (bit 4) lists. */
+    private val METERED = """
+        |cana_metered() {
+        |  uid=${'$'}1; policy=${'$'}2
+        |  for pair in restrict-background-blacklist:1 restrict-background-whitelist:4; do
+        |    list=${'$'}{pair%%:*}; bit=${'$'}{pair##*:}
+        |    listed=${'$'}(cmd netpolicy list "${'$'}list") || return 1
+        |    if printf '%s\n' "${'$'}listed" | tr -s ' :' '\n\n' | grep -qx "${'$'}uid"; then current=1; else current=0; fi
+        |    if [ ${'$'}((policy & bit)) -ne 0 ]; then wanted=1; else wanted=0; fi
+        |    [ "${'$'}current" -eq "${'$'}wanted" ] && continue
+        |    if [ "${'$'}wanted" -eq 1 ]; then cmd netpolicy add "${'$'}list" "${'$'}uid" || return 1
+        |    else cmd netpolicy remove "${'$'}list" "${'$'}uid" || return 1; fi
+        |  done
+        |}
+        |""".trimMargin()
 }

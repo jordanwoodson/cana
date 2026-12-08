@@ -12,12 +12,9 @@ import android.os.RemoteException
 import io.github.samolego.canta.SHIZUKU_PACKAGE_NAME
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.HistorySerializer
-import io.github.samolego.canta.data.PrivacySerializer
 import io.github.samolego.canta.data.bloat.BloatListSource
-import io.github.samolego.canta.data.proto.NetworkBlock
 import io.github.samolego.canta.data.proto.OperationHistory
 import io.github.samolego.canta.data.proto.OperationRecord
-import io.github.samolego.canta.data.proto.PrivacyDesiredState
 import io.github.samolego.canta.data.settingsStore
 import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.ops.CanaServices
@@ -42,7 +39,7 @@ import java.security.MessageDigest
 enum class ShizukuFixture { MISSING, STOPPED, NOT_AUTHORISED, READY }
 
 /**
- * The fixed device a screenshot is taken on: the same apps, debloat list, history and privacy rules
+ * The fixed device a screenshot is taken on: the same apps, debloat list and history
  * every time, no network, and Shizuku in the state the test asks for. Everything is written before
  * [CanaServices] starts, the way the app finds it on a phone that has used Cana for a while.
  */
@@ -126,26 +123,15 @@ object ScreenshotFixtures {
         resultMessage = message,
     )
 
-    private val privacy = PrivacyDesiredState(
-        installationId = INSTALLATION_ID,
-        networkBlocks = listOf(
-            NetworkBlock("com.google.android.youtube", appId = 10_104, status = "applied"),
-            NetworkBlock("com.spotify.music", appId = 10_117, status = "needs_review",
-                statusMessage = "The app was updated; review the rule again"),
-        ),
-        meteredBlocks = listOf(NetworkBlock("com.google.android.youtube", appId = 10_104, status = "applied")),
-    )
-
     /**
-     * Prepares the fixed device for one test. [onboarded] skips the welcome steps, [history] and
-     * [privacy] fill those pages, and without a [bloatList] the app list can't load.
+     * Prepares the fixed device for one test. [onboarded] skips the welcome steps, [history] fills
+     * that page, and without a [bloatList] the app list can't load.
      */
     fun install(
         context: Context,
         shizuku: ShizukuFixture,
         onboarded: Boolean = true,
         history: Boolean = true,
-        privacy: Boolean = true,
         bloatList: Boolean = true,
     ) {
         resetProcess()
@@ -157,8 +143,6 @@ object ScreenshotFixtures {
             settings.setDisableRiskDialog(onboarded)
             if (history) testStore(HistorySerializer) { File(datastore, "operation_history.pb") }
                 .updateData { this@ScreenshotFixtures.history }
-            if (privacy) testStore(PrivacySerializer) { File(datastore, "privacy_desired.pb") }
-                .updateData { this@ScreenshotFixtures.privacy }
         }
         if (bloatList) writeBloatList(context)
         installApps(context, shizuku == ShizukuFixture.STOPPED)

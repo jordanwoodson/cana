@@ -8,7 +8,7 @@ description: Review and manage apps in a selected Android profile.
 2. Choose a profile from the top bar. Its name and Android user ID stay visible,
    including while searching.
 3. Open **Installed** or **Removed**, then search or filter. Tap an app for its
-   Overview and Privacy pages. Android App info targets that profile.
+   details. Android App info targets that profile.
 4. Select apps individually or use **Select visible**. The selection bar shows
    all selected targets and how many are hidden. **Review selection** lists them;
    **Clear selection** removes them all.
@@ -22,7 +22,7 @@ open so you can retry; if Shizuku blocks further prompts, open Shizuku and allow
 Cana under **Authorized applications**. USB debugging is optional recovery
 preparation, not a prerequisite for authorization.
 
-App rows and Overview show **APK files**, including the active base APK and its
+App rows and app details show **APK files**, including the active base APK and its
 splits. Updated system apps also show **System update**, which is already included
 in the APK total. These files are shared across profiles. Sizes exclude app data,
 cache, extracted libraries and the factory image; they do not predict space freed
@@ -45,27 +45,23 @@ profile and any required current safety consent. Recovery cannot recreate delete
 app data or an APK that Android has completely removed.
 
 **Export restore script** includes archived recovery records. Review the exported
-commands before running them from a computer. Operational history and saved
-restrictions are excluded from Android backup; presets, settings, and saved views
+commands before running them from a computer. Operational history is excluded
+from Android backup; presets, settings, and saved views
 remain portable. Old or restored operational data requires review.
 
-## Filters, collections, and comparison
+## Filters and collections
 
 The filter sheet separates sort order, app state, risk, and category. Save a named
 view, optionally for one profile, and optionally include a collection of package
-names. Profile comparison provides a read-only matrix; unavailable data stays
-explicitly unavailable.
+names.
 
-## Privacy
+## Older privacy records
 
-The Privacy dashboard shows saved intent separately from verified enforcement.
-Open an app to revoke selected mutable permissions, restrict background activity,
-or review metered/network restrictions. Shared-UID effects require review.
-
-After reboot, enforcement can depend on Shizuku returning and reconciliation
-running. Failed verification and changed safety conditions remain visible. Use
-**Forget saved restriction** for deleted or changed-UID apps to stop Cana trying
-to restore the old intent; this does not alter a live UID rule.
+Earlier versions of Cana could revoke permissions and restrict background
+activity, metered data and network access. History still lists those changes
+and **Export restore script** still includes the commands to reverse them, but
+they cannot be undone in the app. Restrictions they made stay in force until you
+change them in Android settings; a network block ends when the device restarts.
 
 ## Profile restrictions
 

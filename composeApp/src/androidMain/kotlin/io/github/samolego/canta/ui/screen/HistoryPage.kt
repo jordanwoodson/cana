@@ -209,8 +209,6 @@ private fun historyCounts(succeeded: Int, failed: Int, skipped: Int, awaiting: I
 @Composable
 internal fun actionLabel(action: String): String {
     if (action.startsWith("undo_")) return stringResource(Res.string.undo_action) + " · " + actionLabel(action.removePrefix("undo_"))
-    val privacy = PrivacyAction.entries.find { it.key == action }
-    if (privacy != null) return stringResource(privacy.title)
     val resource = when (action) {
         "uninstall" -> Res.string.uninstall
         "uninstall_keep_data" -> Res.string.uninstall_keep_data
@@ -221,6 +219,10 @@ internal fun actionLabel(action: String): String {
         "suspend" -> Res.string.suspend_app
         "unsuspend" -> Res.string.unsuspend_app
         "component" -> Res.string.components
+        "permissions" -> Res.string.privacy_permissions
+        "background" -> Res.string.privacy_background
+        "metered" -> Res.string.privacy_metered
+        "network" -> Res.string.privacy_network
         "network_forget" -> Res.string.history_forget_network
         "metered_forget" -> Res.string.history_forget_metered
         "system" -> Res.string.device_settings
@@ -236,8 +238,6 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
     val scope = rememberCoroutineScope()
     val active by services.batches.active.collectAsStateWithLifecycle()
     var assessments by remember { mutableStateOf<Map<Int, Map<String, SafetyAssessment>>?>(null) }
-    var privacyApprovals by remember { mutableStateOf<Map<Int, Set<String>>>(emptyMap()) }
-    var sharedPeers by remember { mutableStateOf<List<String>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var accepted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -247,36 +247,14 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
                 it.getOrNull(1) in setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend")
             } }.groupBy { it.userId }.mapValues { (user, entries) ->
                 services.safety.inspect(entries.map { it.packageName }.distinct(), user, removing = true)
-            }.toMutableMap()
-            val consent = mutableMapOf<Int, Set<String>>()
-            val peers = mutableListOf<String>()
-            for (record in records) {
-                val action = PrivacyAction.entries.find { it.key == record.action } ?: continue
-                val prior = SnapshotState.read(record.previousState)
-                val current = services.privacy.snapshot(record.packageName, record.userId, action)
-                if (PrivacyReviewPolicy.undoNeedsConsent(action.key, prior, current)) {
-                    val review = services.privacy.assess(record.packageName, record.userId)
-                    val combined = reports[record.userId].orEmpty().toMutableMap()
-                    review.forEach { (pkg, fresh) ->
-                        val previous = combined[pkg]
-                        combined[pkg] = if (previous == null) fresh else SafetyAssessment(
-                            previous.protected || fresh.protected,
-                            (previous.warnings + fresh.warnings).distinctBy { it.key }, previous.error ?: fresh.error)
-                    }
-                    reports[record.userId] = combined
-                    consent[record.userId] = consent[record.userId].orEmpty() + PrivacyOps.approvalKeys(record.packageName, record.userId, review)
-                    if (review.size > 1) peers += review.keys
-                }
             }
-            privacyApprovals = consent
-            sharedPeers = peers.distinct()
             assessments = reports
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = e.message ?: e.toString() }
     }
     val warnings = assessments?.values.orEmpty().flatMap { it.values }.flatMap { it.warnings }
     val blocked = assessments?.values.orEmpty().flatMap { it.values }.any { it.protected || it.error != null }
-    val needsAcknowledgment = warnings.isNotEmpty() || sharedPeers.isNotEmpty()
+    val needsAcknowledgment = warnings.isNotEmpty()
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(stringResource(Res.string.history_undo_changes)) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.undo_batch_description))
@@ -289,7 +267,6 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
                 if (report.protected) Text(stringResource(Res.string.safety_protected, pkg))
                 report.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             } }
-            if (sharedPeers.isNotEmpty()) Text(stringResource(Res.string.privacy_shared_uid, sharedPeers.joinToString()))
             if (needsAcknowledgment) CheckboxRow(accepted, { accepted = it }, enabled = !busy) {
                 Text(stringResource(Res.string.safety_acknowledge))
             }
@@ -298,7 +275,7 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
         } }, confirmButton = {
             TextButton(enabled = !busy && active == null && records.isNotEmpty() && assessments != null && !blocked && (!needsAcknowledgment || accepted), onClick = {
                 busy = true
-                val approved = assessments!!.mapValues { (user, reports) -> reports.values.flatMap { it.warnings }.map { it.key }.toSet() + privacyApprovals[user].orEmpty() }
+                val approved = assessments!!.mapValues { (user, reports) -> reports.values.flatMap { it.warnings }.map { it.key }.toSet() }
                 scope.launch { try { withPackageAuthentication(context) { onResult(services.undo.undo(records, approved)) } } finally { busy = false } }
             }) { Text(stringResource(Res.string.undo_action)) }
         }, dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } })

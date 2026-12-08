@@ -15,10 +15,14 @@ object ManagementPolicy {
     private val undoable = setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates", "disable", "enable",
         "suspend", "unsuspend", "component", "permissions", "background", "metered", "network", "system")
     /** Actions of removed features that old history records may still hold: the Device settings page
-     * ("system"), the WRITE_SECURE_SETTINGS self-grant and the per-component toggles ("component"). A
-     * "system" or "component" batch is still the last batch, so undoing it is refused with a message
-     * instead of reaching past it; History offers no Undo for it, and the restore script still restores it. */
-    val retiredActions = setOf("system", "self_grant_secure_settings", "component")
+     * ("system"), the WRITE_SECURE_SETTINGS self-grant, the per-component toggles ("component") and the
+     * privacy controls (permissions, background, metered data and network access, with the records that
+     * reapplied or forgot a saved restriction). Such a batch is still the last batch, so undoing it is
+     * refused with a message instead of reaching past it; History offers no Undo for it, and the restore
+     * script still restores it. */
+    val privacyActions = setOf("permissions", "background", "metered", "network", "network_reapply", "metered_reapply",
+        "network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")
+    val retiredActions = setOf("system", "self_grant_secure_settings", "component") + privacyActions
     internal fun candidates(records: List<OperationRecord>): List<OperationRecord> {
         val undone = records.filter { it.undoOf.isNotEmpty() && it.completed && (it.success || it.recoveryComplete) }.map { it.undoOf }.toSet()
         return records.filter { it.undoOf.isEmpty() && it.id !in undone && it.action in undoable &&
