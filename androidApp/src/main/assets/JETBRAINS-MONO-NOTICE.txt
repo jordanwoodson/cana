@@ -3,11 +3,16 @@ JetBrains Mono 2.304
 Source: https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304
 Archive: https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
 
-Unmodified upstream TrueType fonts, bundled for offline use.
+Subsets of the upstream Regular and Bold TrueType fonts that keep only the glyphs of the
+"(can)a" wordmark, made with fonttools 4.69.1 pyftsubset (the command is in
+composeApp/src/androidMain/kotlin/io/github/samolego/canta/ui/theme/Type.kt). Names,
+copyright, licence and hinting are kept.
 License: SIL Open Font License 1.1; see JETBRAINS-MONO-OFL.txt.
 
+SHA-256 of upstream source files:
+a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f  JetBrainsMono-Regular.ttf
+5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb  JetBrainsMono-Bold.ttf
+
 SHA-256 of bundled font files:
-a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f  jetbrains_mono_regular.ttf
-31c92d01a8a08528b718a43addf0ad3df0af2ca4b7b3290a452f70f358e14d3d  jetbrains_mono_medium.ttf
-1b3bfa1ed5665a4ce3f9feb68d2d4e40e70bf8b4b7d9a3edd418f321b4e166a0  jetbrains_mono_semibold.ttf
-5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb  jetbrains_mono_bold.ttf
+4404fdfa84b03d175f57b7b0b5bfa9c7beab6494bdf2f692ab36c8e8ed451ac0  jetbrains_mono_regular.ttf
+a211f938f7f82ff5cc23838bce07f39edcc7873b7ad1cc94046beb1f17c36041  jetbrains_mono_bold.ttf
