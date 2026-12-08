@@ -1,0 +1,58 @@
+{
+  "apps": [
+    {
+      "id": "io.github.jordanwoodson.splitstream",
+      "url": "https://github.com/jordanwoodson/splitstream",
+      "author": "jordanwoodson",
+      "name": "Splitstream",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^splitstream-v.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"Splitstream\", \"about\": \"Watch two to four live streams at once from Twitch, Kick, YouTube and Rumble, with chat.\"}",
+      "overrideSource": "GitHub"
+    },
+    {
+      "id": "io.github.jordanwoodson.tinyscreen",
+      "url": "https://github.com/jordanwoodson/tinyscreen",
+      "author": "jordanwoodson",
+      "name": "Tinyscreen",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^tinyscreen-v.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"Tinyscreen\", \"about\": \"Native client for destiny.gg/bigscreen: the stream, chat and everything around them.\"}",
+      "overrideSource": "GitHub"
+    },
+    {
+      "id": "io.github.jordanwoodson.rulens",
+      "url": "https://github.com/jordanwoodson/rulens",
+      "author": "jordanwoodson",
+      "name": "RuLens",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^rulens-v.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"RuLens\", \"about\": \"English-language reader for rutracker.org, translated from Russian as you browse.\"}",
+      "overrideSource": "GitHub"
+    },
+    {
+      "id": "io.github.jordanwoodson.cana",
+      "url": "https://github.com/jordanwoodson/cana",
+      "author": "jordanwoodson",
+      "name": "Cana",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^cana-v.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"Cana\", \"about\": \"More control over your Android apps: debloat without root, work profile included.\"}",
+      "overrideSource": "GitHub"
+    },
+    {
+      "id": "dev.bgcheck.app",
+      "url": "https://github.com/jordanwoodson/background-check",
+      "author": "jordanwoodson",
+      "name": "Background Check",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^background-check-.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"Background Check\", \"about\": \"Inspect processes, CPU, memory and battery use, and manage background app activity (uses Shizuku).\"}",
+      "overrideSource": "GitHub"
+    },
+    {
+      "id": "moe.shizuku.privileged.api",
+      "url": "https://github.com/jordanwoodson/zuku",
+      "author": "jordanwoodson",
+      "name": "Zuku",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\": false, \"fallbackToOlderReleases\": true, \"apkFilterRegEx\": \"^zuku-v.*\\\\.apk$\", \"versionDetection\": true, \"appName\": \"Zuku\", \"about\": \"Shizuku fork for Android 17 and the Pixel 11 Pro Fold. Replaces the Shizuku app.\"}",
+      "overrideSource": "GitHub"
+    }
+  ]
+}

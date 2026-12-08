@@ -81,6 +81,11 @@ commands remain available in the script. If you exported a recovery script with 
 * [Obtainium](https://github.com/ImranR98/Obtainium): add `https://github.com/jordanwoodson/cana`
 * or grab the APK from [Releases](https://github.com/jordanwoodson/cana/releases/latest)
 
+To add all six apps at once (Background Check, Cana, RuLens, Splitstream, Tinyscreen and Zuku),
+import [`obtainium-pixel-11-pro-fold.json`](obtainium-pixel-11-pro-fold.json) with
+**Import/Export → Obtainium import**. It holds no token: RuLens, Splitstream and Zuku are private, so
+the token needs those repositories. Zuku replaces Shizuku, so uninstall Shizuku first.
+
 ### Verification
 
 You can verify the authenticity of downloaded APKs using this SHA-256 certificate fingerprint:
