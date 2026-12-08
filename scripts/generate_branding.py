@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export Cana's vector mark to Android layers, TV banner images and web icons.
+"""Export Cana's vector mark to Android layers, TV banner images and store icons.
 
 Requires cairosvg (pip install cairosvg). Run from any working directory.
 Edit assets/branding/cana-mark.svg, then run this script to update all exports.
@@ -14,7 +14,6 @@ import cairosvg
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "assets/branding"
 RES = ROOT / "androidApp/src/main/res"
-WEB = ROOT / "docs/public/branding"
 SVG = "{http://www.w3.org/2000/svg}"
 BACKGROUND = "#282A36"
 
@@ -71,8 +70,6 @@ def main():
     circle = icon(f'<circle cx="54" cy="54" r="36" fill="{BACKGROUND}"/>')
     save(BRAND / "cana-icon.svg", rounded)
     save(BRAND / "cana-icon-round.svg", circle)
-    save(WEB / "cana-icon.svg", rounded)
-    save(WEB / "cana-wordmark.svg", (BRAND / "cana-wordmark.svg").read_text().strip())
     for density, layer_size in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
                                 ("xxhdpi", 324), ("xxxhdpi", 432)):
         folder = RES / f"mipmap-{density}"
@@ -81,8 +78,7 @@ def main():
     render(rounded, ROOT / "metadata/en-US/images/icon.png", 512)
     # Store applies its own mask; supply a full-bleed square here.
     render(square, BRAND / "play_store_512.png", 512)
-    render(rounded, WEB / "cana-icon.png", 512)
-    print("Exported Cana branding: Android vectors, 5 TV banner images, store and web icons.")
+    print("Exported Cana branding: Android vectors, 5 TV banner images, and store icons.")
 
 
 if __name__ == "__main__":

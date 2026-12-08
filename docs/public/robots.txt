@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://jordanwoodson.github.io/cana/sitemap.xml

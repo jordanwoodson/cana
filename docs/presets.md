@@ -1,10 +1,6 @@
----
-title: Cana - Presets
-description: Review, save, and apply lists of apps to remove.
----
 # Presets
 
-A preset contains a name, description, stable identity, package removals, and an optional profile-kind hint. Saving or importing a preset does not apply its actions.
+A preset contains a name, description, stable identity, and package removals. Saving or importing a preset does not apply its actions.
 
 ## Create and edit
 
@@ -12,7 +8,7 @@ Open **Presets** from the menu. Create a preset from the removed apps in the cur
 
 ## Import and export
 
-Export copies JSON to the clipboard. Import accepts clipboard or pasted JSON and opens a review before saving. The review shows added and removed apps, profile mismatches, and package availability.
+Export copies JSON to the clipboard. Import accepts clipboard or pasted JSON and opens a review before saving. The review shows added and removed apps and their availability.
 
 Presets made by older versions of Cana may also carry privacy restrictions. Cana imports and loads them without those restrictions, never applies them, and leaves them out of later exports.
 
@@ -22,7 +18,7 @@ Missing packages remain in the saved preset so it can be used on another device.
 
 ## Apply
 
-Choose **Apply preset** and review the target profile or profiles, exact actions, unavailable packages, and safety warnings. No actions run until you confirm and complete any configured device authentication.
+Choose **Apply preset** and review the current profile, exact actions, unavailable packages, and safety warnings. No actions run until you confirm and complete any configured device authentication.
 
 Progress remains available outside the dialog. **Stop after current item** leaves subsequent items unstarted. History records per-item outcomes and recovery details. If the process closes, unfinished work is shown for review and is never automatically replayed.
 

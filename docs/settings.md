@@ -1,7 +1,3 @@
----
-title: Cana - Settings
-description: Configure recommendations, reviewed actions, and appearance.
----
 # Settings
 
 ## Recommendations and custom sources
@@ -15,7 +11,7 @@ or HTTP and contain a host. Cancel leaves the stored source and cache settings
 unchanged. A custom list may add a `source` string to each package, for example when
 it merges several upstream lists; Cana shows it on the app's details page. The list must be
 JSON in the Universal Android Debloater format; zip archives such as the Android Debloat List
-release are not supported. Downloads contact the selected source; see the [privacy policy](https://github.com/jordanwoodson/cana/blob/roadmap/privacy_policy.md).
+release are not supported. Downloads contact the selected source; see the [privacy policy](../privacy_policy.md).
 
 ## Reviewed actions
 

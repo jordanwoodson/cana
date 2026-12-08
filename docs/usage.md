@@ -1,7 +1,3 @@
----
-title: Cana - Usage
-description: Review and manage apps in the Android profile Cana is installed in.
----
 # Usage
 
 Cana manages the Android profile it is installed in. To manage a work profile,

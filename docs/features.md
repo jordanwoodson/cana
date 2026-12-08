@@ -1,7 +1,3 @@
----
-title: Cana - Features
-description: App management with reviewed changes and recovery history.
----
 # Features
 
 Cana is a native Android 9+ app manager powered by Shizuku. It manages the Android profile it is installed in: install it inside a work profile or a secondary user to manage that profile. Profile administrator restrictions still apply.
