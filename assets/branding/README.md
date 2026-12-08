@@ -26,8 +26,7 @@ labels, prose, search, and accessibility names.
 - Credit the original project as **Canta by samolego**.
 
 `cana-mark.svg` is the source for the two-color Android foreground and solid
-monochrome vectors,
-legacy launcher sizes, metadata, and documentation icons. Its 108-unit canvas
+monochrome vectors, TV banner images, metadata, and documentation icons. Its 108-unit canvas
 includes the padding required for adaptive icons; don't trim the source.
 `cana-icon.svg` and `cana-icon-round.svg` show the normal masked appearance.
 The Android adaptive icon's background is also defined in

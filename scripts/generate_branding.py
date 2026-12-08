@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export Cana's vector mark to Android layers, launcher PNGs and web icons.
+"""Export Cana's vector mark to Android layers, TV banner images and web icons.
 
 Requires cairosvg (pip install cairosvg). Run from any working directory.
 Edit assets/branding/cana-mark.svg, then run this script to update all exports.
@@ -69,31 +69,20 @@ def main():
     square = icon(f'<rect x="18" y="18" width="72" height="72" fill="{BACKGROUND}"/>')
     rounded = icon(f'<rect x="18" y="18" width="72" height="72" rx="17" fill="{BACKGROUND}"/>')
     circle = icon(f'<circle cx="54" cy="54" r="36" fill="{BACKGROUND}"/>')
-    background = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><path fill="{BACKGROUND}" d="M0 0H108V108H0Z"/></svg>'
-    # Preserve the same silhouette as a solid mask for Android themed icons.
-    mono = source
-    for color in {path.attrib["fill"] for path in paths}:
-        mono = mono.replace(color, "#FFFFFF")
-
     save(BRAND / "cana-icon.svg", rounded)
     save(BRAND / "cana-icon-round.svg", circle)
     save(WEB / "cana-icon.svg", rounded)
     save(WEB / "cana-wordmark.svg", (BRAND / "cana-wordmark.svg").read_text().strip())
-    for density, launcher_size, layer_size in (
-        ("mdpi", 48, 108), ("hdpi", 72, 162), ("xhdpi", 96, 216),
-        ("xxhdpi", 144, 324), ("xxxhdpi", 192, 432),
-    ):
+    for density, layer_size in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216),
+                                ("xxhdpi", 324), ("xxxhdpi", 432)):
         folder = RES / f"mipmap-{density}"
-        render(rounded, folder / "ic_launcher.png", launcher_size)
         render(source, folder / "ic_launcher_foreground.png", layer_size)
-        render(background, folder / "ic_launcher_background.png", layer_size)
-        render(mono, folder / "ic_launcher_monochrome.png", layer_size)
 
     render(rounded, ROOT / "metadata/en-US/images/icon.png", 512)
     # Store applies its own mask; supply a full-bleed square here.
     render(square, BRAND / "play_store_512.png", 512)
     render(rounded, WEB / "cana-icon.png", 512)
-    print("Exported Cana branding: Android vectors, 20 launcher PNGs, store and web icons.")
+    print("Exported Cana branding: Android vectors, 5 TV banner images, store and web icons.")
 
 
 if __name__ == "__main__":
