@@ -1,8 +1,6 @@
 package io.github.samolego.canta
 
 import io.github.samolego.canta.ops.BatchLifecycleDeviceTest
-import io.github.samolego.canta.ops.TrackerRepositoryDeviceTest
-import io.github.samolego.canta.ops.TrackerScanDeviceTest
 import io.github.samolego.canta.ui.AppListLoadingDeviceTest
 import io.github.samolego.canta.ui.AppSizeUiTest
 import io.github.samolego.canta.ui.CategoryFilterDeviceTest
@@ -11,7 +9,6 @@ import io.github.samolego.canta.ui.PrivacyDisconnectedUiTest
 import io.github.samolego.canta.ui.SelectionUxDeviceTest
 import io.github.samolego.canta.ui.ShizukuAuthorizationUiTest
 import io.github.samolego.canta.ui.ShizukuLifecycleUiTest
-import io.github.samolego.canta.ui.TrackerSourceUiTest
 import org.junit.runner.RunWith
 import org.junit.runners.Suite
 
@@ -30,9 +27,6 @@ import org.junit.runners.Suite
     ShizukuAuthorizationUiTest::class,
     ShizukuLifecycleUiTest::class,
     AppSizeUiTest::class,
-    TrackerSourceUiTest::class,
     BatchLifecycleDeviceTest::class,
-    TrackerScanDeviceTest::class,
-    TrackerRepositoryDeviceTest::class,
 )
 class EmulatorRegressionSuite

@@ -9,8 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -31,20 +29,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.filters.SdkSuppress
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.cancel
 import io.github.samolego.canta.ui.component.CanaBanner
 import io.github.samolego.canta.ui.component.ScreenTopBar
-import io.github.samolego.canta.ui.component.TrackerScanControls
 import io.github.samolego.canta.ui.theme.CantaTheme
-import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -102,32 +95,6 @@ class ExpressiveComponentsUiTest {
         })
     }
 
-    @Test fun trackerScanStatusAndActionRemainReadableAtLargeText() {
-        val model = AppListViewModel()
-        try {
-            compose.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
-                    CantaTheme {
-                        Surface(color = MaterialTheme.colorScheme.background) {
-                            Column(Modifier.width(320.dp)) { TrackerScanControls(model) }
-                        }
-                    }
-                }
-            }
-            val status = compose.onNode(hasText("installed apps scanned", substring = true)).assertIsDisplayed()
-            assertTextNotClipped(status)
-            val action = compose.onNodeWithText(
-                str(Res.string.tracker_scan_all),
-            ).assertIsDisplayed()
-            assertTextNotClipped(action)
-            assertTrue("The scan action should follow its readable status",
-                action.fetchSemanticsNode().boundsInRoot.top >= status.fetchSemanticsNode().boundsInRoot.bottom)
-            capture("tracker-status-320dp-font2.0")
-        } finally {
-            model.viewModelScope.cancel()
-        }
-    }
 
     @Test fun secondaryHeaderWrapsAndBackRemainsReachableInRtlAtLargeText() {
         var backs = 0

@@ -69,7 +69,6 @@ class CantaSettings(private val store: DurableStore<AppSettingsProto>) {
     val hideSuccessDialogFlow = field { it.hideSuccessDialog }
     val authEnabledFlow = field { it.authEnabled }
     val bloatUnmeteredOnlyFlow = field { it.bloatUnmeteredOnly }
-    val trackerListUrlFlow = field { it.trackerListUrl }
     /** The stored settings were unreadable and have been reset; the user should review them. */
     val recoveryRequired = field { it.settingsRecoveryRequired }
 
@@ -84,7 +83,6 @@ class CantaSettings(private val store: DurableStore<AppSettingsProto>) {
     suspend fun setHideSuccessDialog(hide: Boolean) = update { it.copy(hideSuccessDialog = hide) }
     suspend fun setAuthEnabled(enabled: Boolean) = update { it.copy(authEnabled = enabled) }
     suspend fun setBloatUnmeteredOnly(value: Boolean) = update { it.copy(bloatUnmeteredOnly = value) }
-    suspend fun setTrackerListUrl(url: String) = update { it.copy(trackerListUrl = url) }
 
     /** A new list URL starts without cache metadata, so the new list is downloaded. */
     suspend fun setBloatListUrl(url: String) = update {

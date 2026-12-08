@@ -159,10 +159,6 @@ class UiReleaseSweepDeviceTest {
                 capture("03-filters-top")
                 compose.onNodeWithText("AOSP").performScrollTo().assertIsDisplayed()
                 capture("04-filters-categories")
-                text(Res.string.tracker_scan_all).performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText(str(Res.string.tracker_scanned_count, 0,
-                    apps.count { !it.isUninstalled })).assertIsDisplayed()
-                capture("04b-filters-privacy")
                 text(Res.string.clear).performClick()
                 compose.onNodeWithText(plural(Res.plurals.show_app_count, apps.count { !it.isUninstalled }, apps.count { !it.isUninstalled },
                 )).assertIsDisplayed().performClick()

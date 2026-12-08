@@ -97,7 +97,6 @@ fun AppList(
             LoadingAppsInfo()
         } else {
             if (appListModel.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            val trackerScans = io.github.samolego.canta.ops.CanaServices.getInstance().trackerScans
             if (appType == AppsType.UNINSTALLED && appListModel.leftoverUpdates.isNotEmpty()) {
                 val updateBytes = io.github.samolego.canta.util.apps.knownApkTotal(appListModel.leftoverUpdates.map { it.updateSizeBytes })
                 CanaBanner(
@@ -125,9 +124,6 @@ fun AppList(
             }
             if (appListModel.isLoadingBadges) {
                 LoadingBadgesIndicator()
-            }
-            trackerScans.progress?.let { progress ->
-                if (progress.userId == appListModel.selectedUserId) TrackerScanProgressRow(progress, Modifier.padding(horizontal = 16.dp), trackerScans::cancelScanAll)
             }
             if (appList.isNotEmpty()) {
                 SelectAllOption(
@@ -164,7 +160,6 @@ fun AppList(
                                     }
                                 },
                                 onShowDialog = { onOpenDetails(appInfo.packageName, appListModel.selectedUserId) },
-                                trackerCount = trackerScans.count(appInfo),
                                 isOpen = appInfo.packageName == openPackage,
                         )
                     }

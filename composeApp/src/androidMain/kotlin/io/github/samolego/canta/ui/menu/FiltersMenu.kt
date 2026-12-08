@@ -76,7 +76,6 @@ private fun FiltersContent(
                         AppSort.NAME -> Res.string.sort_short_name
                         AppSort.SIZE -> Res.string.sort_short_size
                         AppSort.LAST_USED -> Res.string.sort_short_last_used
-                        AppSort.TRACKERS -> Res.string.sort_short_trackers
                     }
                     FilterChip(selected = model.sortOrder == sort, onClick = { model.sortOrder = sort }, label = { Text(stringResource(shortTitle)) })
                 }
@@ -87,7 +86,6 @@ private fun FiltersContent(
                     FilterGroup.STATE -> Res.string.filter_state
                     FilterGroup.RISK -> Res.string.filter_risk
                     FilterGroup.CATEGORY -> Res.string.filter_category
-                    FilterGroup.PRIVACY -> Res.string.filter_privacy
                 }), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Filter.availableFilters.filter { it != Filter.any && it.group == group &&
@@ -97,7 +95,6 @@ private fun FiltersContent(
                             label = { Text(filter.nameRes?.let { stringResource(it) } ?: filter.name) })
                     }
                 }
-                if (group == FilterGroup.PRIVACY) io.github.samolego.canta.ui.component.TrackerScanControls(model)
             }
             TextButton(onClick = { explainBadges = true }) { Text(stringResource(Res.string.risk_levels_explain)) }
         }

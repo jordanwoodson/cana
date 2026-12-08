@@ -41,3 +41,9 @@
   changed: app-details_phone.png
   changed: app-details_unfolded.png
 
+2026-12-08T00:35Z  Claude Code (f996511)
+  why: Tracker scanning removed: the Trackers section leaves app details and the tracker chips leave the list beside it
+  changed: app-details_cover.png
+  changed: app-details_phone.png
+  changed: app-details_unfolded.png
+

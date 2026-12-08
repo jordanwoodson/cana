@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +22,6 @@ import io.github.samolego.canta.ui.navigation.Screen
 fun MoreOptionsMenu(
         showMenu: Boolean,
         navigateToPage: (route: String) -> Unit,
-        onScanTrackers: () -> Unit,
         onDismiss: () -> Unit,
 ) {
 
@@ -42,10 +40,6 @@ fun MoreOptionsMenu(
         DropdownMenuItem(text = { Text(stringResource(Res.string.privacy_dashboard)) },
             leadingIcon = { Icon(Icons.Default.Shield, contentDescription = null) },
             onClick = { navigateToPage(Screen.Privacy.route); onDismiss() })
-        HorizontalDivider()
-        DropdownMenuItem(text = { Text(stringResource(Res.string.tracker_scan_all)) },
-            leadingIcon = { Icon(Icons.Default.TrackChanges, contentDescription = null) },
-            onClick = { onScanTrackers(); onDismiss() })
         HorizontalDivider()
         DropdownMenuItem(text = { Text(stringResource(Res.string.settings)) },
             leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },

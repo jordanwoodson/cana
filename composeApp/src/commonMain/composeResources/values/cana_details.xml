@@ -9,8 +9,6 @@
     <string name="about_this_app">About this app</string>
     <string name="app_needed_by">Needed by: %1$s</string>
     <string name="open_android_settings">Open in Android settings</string>
-    <string name="about_tracker_scanning">About tracker scanning</string>
-    <plurals name="detail_tracker_summary"><item quantity="one">%1$d tracker signature in %2$s classes</item><item quantity="other">%1$d tracker signatures in %2$s classes</item></plurals>
     <string name="app_target_unavailable">This app is unavailable in this profile. Refresh the app list to check its current state.</string>
     <string name="app_settings_unavailable">Android could not open Settings for this profile. Check that the profile is unlocked and Shizuku is connected.</string>
     <string name="app_select_description">Select %1$s</string>

@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import org.jetbrains.compose.resources.stringResource
@@ -57,7 +56,6 @@ fun CantaTopBar(
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val context = LocalContext.current
     val currentProfileName = profileName(appListViewModel.selectedUserId)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -108,7 +106,7 @@ fun CantaTopBar(
                 IconClickButton(onClick = { if (twoPane) navigateToPage(io.github.samolego.canta.ui.navigation.Screen.Filters.route) else filters = true }, icon = Icons.Default.FilterAlt, contentDescription = stringResource(Res.string.filters_action))
                 Box {
                     IconClickButton(onClick = { more = true }, icon = Icons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options_action))
-                    MoreOptionsMenu(more, navigateToPage, { startTrackerScan(context, appListViewModel) }) { more = false }
+                    MoreOptionsMenu(more, navigateToPage) { more = false }
                 }
             })
         if (searchVisible) {

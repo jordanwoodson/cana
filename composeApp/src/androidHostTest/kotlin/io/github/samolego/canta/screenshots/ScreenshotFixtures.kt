@@ -23,11 +23,6 @@ import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.testing.testStore
 import io.github.samolego.canta.util.HiddenApiAccess
-import io.github.samolego.canta.util.TrackerCatalog
-import io.github.samolego.canta.util.TrackerScan
-import io.github.samolego.canta.util.TrackerScanCache
-import io.github.samolego.canta.util.TrackerSignatures
-import io.github.samolego.canta.util.apps.ApkSnapshot
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -53,8 +48,6 @@ enum class ShizukuFixture { MISSING, STOPPED, NOT_AUTHORISED, READY }
  */
 object ScreenshotFixtures {
     private const val INSTALLATION_ID = "00000000-0000-4000-8000-00000000ca0a"
-    /** A tracker list source the app has cached; the bundled list is an asset of :androidApp only. */
-    private const val TRACKER_URL = "https://trackers.invalid/exodus-trackers.json"
     private const val VERSION_CODE = 1_000L
 
     /** One app on the fixed device. */
@@ -66,21 +59,19 @@ object ScreenshotFixtures {
         val disabled: Boolean = false,
         /** The APK's size in MB; the fixture writes an empty file of that size. */
         val sizeMb: Int = 12,
-        /** The trackers a scan found in it, as Cana caches the result. */
-        val trackers: List<String>? = null,
     )
 
     private val apps = listOf(
-        App("com.android.systemui", "System UI", sizeMb = 38, trackers = emptyList()),
-        App("com.android.vending", "Google Play Store", sizeMb = 64, trackers = listOf("Google Firebase Analytics")),
-        App("com.google.android.gms", "Google Play services", sizeMb = 182, trackers = listOf("Google Ads", "Google Firebase Analytics")),
-        App("com.google.android.youtube", "YouTube", sizeMb = 141, trackers = listOf("Google Ads", "Google Firebase Analytics")),
+        App("com.android.systemui", "System UI", sizeMb = 38),
+        App("com.android.vending", "Google Play Store", sizeMb = 64),
+        App("com.google.android.gms", "Google Play services", sizeMb = 182),
+        App("com.google.android.youtube", "YouTube", sizeMb = 141),
         App("com.google.android.apps.youtube.music", "YouTube Music", sizeMb = 96),
         App("com.google.android.apps.wellbeing", "Digital Wellbeing", disabled = true, sizeMb = 17),
-        App("com.android.printspooler", "Print Spooler", sizeMb = 3, trackers = emptyList()),
+        App("com.android.printspooler", "Print Spooler", sizeMb = 3),
         App("com.motorola.help", "Moto Help", sizeMb = 21),
-        App("com.facebook.appmanager", "Meta App Manager", sizeMb = 9, trackers = listOf("Facebook Analytics", "Facebook Login")),
-        App("com.facebook.services", "Meta Services", sizeMb = 4, trackers = listOf("Facebook Analytics")),
+        App("com.facebook.appmanager", "Meta App Manager", sizeMb = 9),
+        App("com.facebook.services", "Meta Services", sizeMb = 4),
         App("com.facebook.system", "Meta App Installer", removed = true, sizeMb = 6),
         App("com.netflix.partner.activation", "Netflix Partner Activation", removed = true, sizeMb = 2),
         App("com.google.ar.core", "Google Play Services for AR", removed = true, sizeMb = 47),
@@ -164,7 +155,6 @@ object ScreenshotFixtures {
             val settings = CantaSettings(settingsStore(FileAppStorage(File(datastore, "app_settings.pb"))))
             settings.setAutoUpdateBloatList(false)
             settings.setDisableRiskDialog(onboarded)
-            settings.setTrackerListUrl(TRACKER_URL)
             if (history) testStore(HistorySerializer) { File(datastore, "operation_history.pb") }
                 .updateData { this@ScreenshotFixtures.history }
             if (privacy) testStore(PrivacySerializer) { File(datastore, "privacy_desired.pb") }
@@ -172,8 +162,7 @@ object ScreenshotFixtures {
         }
         if (bloatList) writeBloatList(context)
         installApps(context, shizuku == ShizukuFixture.STOPPED)
-        writeTrackerScans(context)
-        // No network: the debloat and tracker lists stay as cached.
+        // No network: the debloat list stays as cached.
         shadowOf(context.getSystemService(ConnectivityManager::class.java)).apply {
             setActiveNetworkInfo(null)
             setDefaultNetworkActive(false)
@@ -201,7 +190,7 @@ object ScreenshotFixtures {
     private fun cacheFile(context: Context, prefix: String, url: String) = File(context.filesDir,
         prefix + MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) } + ".json")
 
-    /** The APK files the apps' sizes and scan results are read from: empty files of a fixed size and time. */
+    /** The APK files the apps' sizes are read from: empty files of a fixed size and time. */
     private fun apk(context: Context, app: App): File =
         File(context.filesDir, "fixture-apks/${app.packageName}.apk").apply {
             if (!isFile) {
@@ -210,19 +199,6 @@ object ScreenshotFixtures {
                 setLastModified(NOV_16)
             }
         }
-
-    /** The tracker list (a copy of the one :androidApp bundles) and the scans Cana saved with it. */
-    private fun writeTrackerScans(context: Context) {
-        val list = File("../androidApp/src/main/assets/exodus-trackers.json").readText()
-        cacheFile(context, "trackers-", TRACKER_URL).writeText(list)
-        val key = TrackerScanCache.signatureKey(TrackerCatalog(TrackerSignatures.parse(JSONObject(list)), TRACKER_URL))
-        val scans = apps.filter { !it.removed && it.trackers != null }.associate { app ->
-            val identity = checkNotNull(ApkSnapshot.read(apk(context, app).path, emptyList())).identity
-            app.packageName to TrackerScan(app.packageName, VERSION_CODE, app.trackers!!, classCount = app.sizeMb * 140,
-                apkCount = 1, scannedAt = NOV_20, apkIdentity = identity)
-        }
-        File(context.filesDir, "tracker-scans.json").writeText(TrackerScanCache.serialize(key, scans))
-    }
 
     private fun installApps(context: Context, shizukuInstalled: Boolean) {
         val packages = shadowOf(context.packageManager)

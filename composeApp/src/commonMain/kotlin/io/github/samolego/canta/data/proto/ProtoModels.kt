@@ -35,6 +35,7 @@ data class AppSettingsProto(
     @ProtoNumber(11) val bloatLastCheckedMs: Long = 0,
     @ProtoNumber(12) val bloatUnmeteredOnly: Boolean = false,
     @ProtoNumber(13) val bloatCacheUrl: String = "",
+    /** Reserved: the custom tracker-list URL of the removed tracker scanner. Kept so stored settings still read. */
     @ProtoNumber(14) val trackerListUrl: String = "",
     /** Legacy preference kept for data compatibility; Cana always uses Dracula. */
     @ProtoNumber(15) val useDynamicColor: Boolean = false,

@@ -232,8 +232,6 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
                     app.lastUsed?.let { lastUsed -> Text(if (lastUsed == 0L) stringResource(Res.string.last_used_no_record)
                         else stringResource(Res.string.last_used_date, java.text.DateFormat.getDateInstance().format(java.util.Date(lastUsed)))) }
                     HorizontalDivider()
-                    TrackerSummary(app)
-                    HorizontalDivider()
                     if (!app.isUninstalled) ListItem(headlineContent = { Text(stringResource(Res.string.open_android_settings)) },
                         leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                         modifier = Modifier.clickable { scope.launch {

@@ -173,7 +173,6 @@ class AppListViewModel(
             AppSort.NAME -> nameComparator
             AppSort.SIZE -> compareByDescending<AppInfo> { it.apkSizeBytes }.then(nameComparator)
             AppSort.LAST_USED -> compareByDescending<AppInfo> { it.lastUsed ?: Long.MIN_VALUE }.then(nameComparator)
-            AppSort.TRACKERS -> compareByDescending<AppInfo> { CanaServices.getInstance().trackerScans.count(it) ?: -1 }.then(nameComparator)
         }
         apps.filter { app -> activeFilterIds.mapNotNull(Filter::fromId).all { it.shouldShow(app) } }.sortedWith(comparator)
     }
@@ -240,7 +239,7 @@ class AppListViewModel(
 
 }
 
-enum class AppSort(val title: StringResource) { NAME(Res.string.sort_name), SIZE(Res.string.sort_size), LAST_USED(Res.string.sort_last_used), TRACKERS(Res.string.sort_trackers) }
+enum class AppSort(val title: StringResource) { NAME(Res.string.sort_name), SIZE(Res.string.sort_size), LAST_USED(Res.string.sort_last_used) }
 
 enum class PackageAction(val label: StringResource) {
     UNINSTALL(Res.string.uninstall), REINSTALL(Res.string.reinstall), REMOVE_UPDATES(Res.string.remove_updates),

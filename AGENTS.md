@@ -80,10 +80,10 @@ check before starting an emulator: it shows what moved.
   only, the Shizuku step of the welcome for each Shizuku state, the apps screen when the debloat
   list can't be loaded, and the empty history and privacy pages. Cana is always dark, so there is no
   separate light or night image.
-- `ScreenshotFixtures` is the fixed device every image starts from: the apps, their APK sizes and
-  tracker scans, the cached debloat and tracker lists, history, privacy rules and a fake Shizuku
-  server, written before `CanaServices` starts. `FixturePackageManager` (a Robolectric shadow) keeps
-  removed apps as Android does, known but not installed, so the Removed tab shows their names. No
+- `ScreenshotFixtures` is the fixed device every image starts from: the apps and their APK sizes,
+  the cached debloat list, history, privacy rules and a fake Shizuku server, written before
+  `CanaServices` starts. `FixturePackageManager` (a Robolectric shadow) keeps removed apps as
+  Android does, known but not installed, so the Removed tab shows their names. No
   network, UTC, US English. Keep dates, versions, timings and Cana's own package name
   (`CanaPackage.name`, which differs in debug builds) out of the images.
 - The plain `testAndroidHostTest` (CI and releases) skips the screenshot tests; they run only through

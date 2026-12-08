@@ -1,6 +1,7 @@
 package io.github.samolego.canta.screenshots
 
 import io.github.samolego.canta.generated.resources.Res
+import io.github.samolego.canta.generated.resources.about_this_app
 import io.github.samolego.canta.generated.resources.history
 import io.github.samolego.canta.generated.resources.history_status_partial
 import io.github.samolego.canta.generated.resources.more_options_action
@@ -48,7 +49,7 @@ class ScreenshotTest(device: Device) : ScreenshotHarness(device) {
     @Test fun appDetails() {
         launch()
         click("Meta App Manager")
-        waitForText("Facebook Login")
+        waitForText(str(Res.string.about_this_app))
         capture("app-details")
     }
 

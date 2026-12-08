@@ -8,7 +8,7 @@ description: Review and manage apps in a selected Android profile.
 2. Choose a profile from the top bar. Its name and Android user ID stay visible,
    including while searching.
 3. Open **Installed** or **Removed**, then search or filter. Tap an app for its
-   Overview, Privacy, and Components pages. Android App info targets that profile.
+   Overview and Privacy pages. Android App info targets that profile.
 4. Select apps individually or use **Select visible**. The selection bar shows
    all selected targets and how many are hidden. **Review selection** lists them;
    **Clear selection** removes them all.
@@ -73,25 +73,3 @@ Android administrator policies can prohibit debugging or app removal. Cana shows
 these restrictions in the profile picker and preserves Android's failure details
 in diagnostics. Package removal targets the selected profile; removing a system
 app update changes a shared APK and can affect other profiles.
-
-## Tracker scans
-
-Open an app’s Overview to scan its APK classes, or use **Scan for trackers** in
-Filters to scan the selected profile. Results are shared across profiles because
-the APK code is shared. Cached results require the same version, APK paths,
-lengths, modification times and signature set; refresh the app list after an app
-changes. The metadata identity is a freshness check, not a cryptographic integrity
-check of APK contents.
-
-A missing split, malformed DEX or scan limit produces a failed scan, not a clean
-result. Scans process one DEX at a time, up to 64 MiB per DEX and 256 MiB of DEX
-content per APK. Cancel interrupts parsing, and batch completion reports failures
-separately. Existing cached scans are discarded once after this scanner update.
-
-The scan does not inspect native libraries, downloaded code or live network
-traffic. A match indicates embedded code associated with a signature; it does
-not prove data collection. No matches do not prove an app is free of tracking.
-Custom source failures display the bundled fallback explicitly. The
-[tracker-source comparison](superpowers/plans/2026-09-30-tracker-sources.md)
-explains the broader sources investigated and why tentative entries were not
-merged into the default counts.

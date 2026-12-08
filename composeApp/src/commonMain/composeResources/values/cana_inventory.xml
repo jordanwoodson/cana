@@ -32,7 +32,6 @@
     <string name="sort_short_name">Name</string>
     <string name="sort_short_size">Size</string>
     <string name="sort_short_last_used">Last used</string>
-    <string name="sort_short_trackers">Trackers</string>
     <string name="risk_levels_explain">What do the risk levels mean?</string>
     <string name="clear">Clear</string>
     <plurals name="show_app_count"><item quantity="one">Show %1$d app</item><item quantity="other">Show %1$d apps</item></plurals>

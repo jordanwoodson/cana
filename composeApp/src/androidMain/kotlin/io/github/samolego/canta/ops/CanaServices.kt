@@ -10,7 +10,6 @@ import io.github.samolego.canta.data.PrivacyStore
 import io.github.samolego.canta.data.ManagementStore
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.BloatListRepository
-import io.github.samolego.canta.util.TrackerRepository
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -76,10 +75,6 @@ class CanaServices private constructor(context: Context) {
         FileHistoryArchive(File(appContext.noBackupFilesDir, "history-archive")), installationId = installationId)
     val packageOps = PackageOps(appContext, history, safety, shell)
     val selfGrants = SelfGrants(appContext, shell, history)
-    val trackers: TrackerRepository = TrackerRepository(appContext, settings, onSourceChanged = {
-        scope.launch { trackerScans.invalidate() }
-    })
-    val trackerScans = TrackerScanRepository(appContext, scope, trackers::load)
     val desiredPrivacy = PrivacyStore(privacyData)
     val journal = OperationJournal(appContext, history)
     val privacy = PrivacyOps(appContext, shell, history, desiredPrivacy, safety, journal)

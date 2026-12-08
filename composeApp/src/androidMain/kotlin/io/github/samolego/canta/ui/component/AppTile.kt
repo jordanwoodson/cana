@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -79,7 +78,6 @@ fun AppTile(
     userId: Int = UserProfile.currentUserId,
     onCheckChanged: (Boolean) -> Unit,
     onShowDialog: () -> Unit,
-    trackerCount: Int? = null,
     isOpen: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -104,7 +102,6 @@ fun AppTile(
         if (appInfo.isDisabled) stringResource(Res.string.filter_disabled) else null,
         if (appInfo.isSuspended) stringResource(Res.string.suspended_badge) else null,
         if (appInfo.isUninstalled && appInfo.isUpdatedSystemApp) stringResource(Res.string.leftover_update_chip) else null,
-        trackerCount?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.tracker_badge, it, it) },
         if (appInfo.packageName == CanaPackage.name) stringResource(Res.string.app_name) else null,
     )
     val textMeasurer = rememberTextMeasurer()
@@ -157,7 +154,6 @@ fun AppTile(
                             if (appInfo.isSuspended) SuspendedBadge()
                             if (appInfo.isUninstalled && appInfo.isUpdatedSystemApp) StatusChip(
                                 stringResource(Res.string.leftover_update_chip), Icons.Default.Update, StatusTone.WARNING)
-                            if (trackerCount != null && trackerCount > 0) TrackerBadge(trackerCount)
                             if (appInfo.packageName == CanaPackage.name) CantaBadge()
                         }
                         Text(sizeLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,

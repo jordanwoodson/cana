@@ -21,7 +21,6 @@ class Filter(
     val group: FilterGroup get() = when {
         this == user -> FilterGroup.SCOPE
         removalRecommendation != null -> FilterGroup.RISK
-        id.startsWith("privacy_") -> FilterGroup.PRIVACY
         id.startsWith("category_") -> FilterGroup.CATEGORY
         else -> FilterGroup.STATE
     }
@@ -34,9 +33,6 @@ class Filter(
         val user = Filter(name = "User", shouldShow = { app -> !app.isSystemApp || !app.appTypeKnown }, nameRes = Res.string.filter_user)
         val leftoverUpdates = Filter("Leftover updates", { it.isUninstalled && it.isUpdatedSystemApp },
             nameRes = Res.string.leftover_updates)
-        /** Apps whose APK code matched at least one tracker signature in a Cana scan. */
-        val trackers = Filter("With trackers", { app -> (io.github.samolego.canta.ops.CanaServices.getInstance().trackerScans.count(app) ?: 0) > 0 },
-            nameRes = Res.string.filter_trackers, id = "privacy_trackers")
         val unused = Filter("Unused for 90 days", { !it.isUninstalled && io.github.samolego.canta.ops.ManagementPolicy.unused90Days(it.lastUsed, it.firstInstallTime, System.currentTimeMillis()) }, nameRes = Res.string.unused_90_days)
 
         /**
@@ -77,7 +73,6 @@ class Filter(
             removalFilters.add(3, disabled)
             removalFilters.add(4, leftoverUpdates)
             removalFilters.add(5, unused)
-            removalFilters.add(6, trackers)
 
             val categoryNames = mapOf(
                 InstallData.GOOGLE to Res.string.category_google,
@@ -101,4 +96,4 @@ class Filter(
     }
 }
 
-enum class FilterGroup { SCOPE, STATE, RISK, CATEGORY, PRIVACY }
+enum class FilterGroup { SCOPE, STATE, RISK, CATEGORY }
