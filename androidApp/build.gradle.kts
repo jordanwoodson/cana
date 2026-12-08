@@ -135,6 +135,10 @@ dependencies {
     androidTestImplementation(libs.compose.components.resources)
     androidTestImplementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(libs.androidx.test.junit)
+    // No test imports Espresso. It is here for the test runner it brings (androidx.test:runner 1.7.0): the older
+    // runner that comes without it does not run classes in the order scripts/check-work-profile.sh names them,
+    // and on Android 10 that check runs two tests in one instrumentation where the second needs the first.
+    androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
