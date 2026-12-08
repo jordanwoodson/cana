@@ -36,15 +36,15 @@ Review History before retrying. A pending result is never reported as success.
 
 ## Recovery
 
-History groups changes by batch and exposes **Undo last batch**, individual
-results, and expandable before/after diagnostics. Undo acts in the profile
+History groups changes by batch and offers **Undo** on each batch that can
+still be undone, with individual results and expandable before/after diagnostics. Undo acts in the profile
 each change was recorded in and asks for any required current safety consent.
 Changes that older versions of Cana made in another profile are labelled with
 that profile's user ID; Undo and the restore script still act in that profile. Recovery cannot recreate deleted
 app data or an APK that Android has completely removed.
 
-**Export restore script** includes archived recovery records. Review the exported
-commands before running them from a computer. Operational history is excluded
+**Export recovery script** includes archived recovery records. Review the exported
+commands before running them from a computer. If you exported a recovery script with an older version of Cana, export it again: older scripts call a helper that Cana no longer contains. Operational history is excluded
 from Android backup; presets and settings
 remain portable. Old or restored operational data requires review.
 
@@ -56,8 +56,8 @@ The filter sheet separates sort order, app state, risk, and category.
 
 Earlier versions of Cana could revoke permissions and restrict background
 activity, metered data and network access. History still lists those changes
-and **Export restore script** still includes the commands to reverse them, but
-they cannot be undone in the app. Restrictions they made stay in force until you
+and **Export recovery script** still includes the commands to reverse them, but
+they cannot be undone in the app: Undo skips them and undoes the rest of their batch. Restrictions they made stay in force until you
 change them in Android settings; a network block ends when the device restarts.
 
 ## Profile restrictions

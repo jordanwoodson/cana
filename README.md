@@ -24,7 +24,8 @@ The name turns **(cant)a** into **(can)a**: a fork built to do more. Cana manage
 Android profile it is installed in; install it inside a work profile to debloat that
 profile's system apps. It uses Shizuku and, like Canta, recommendations from the
 [Universal Android Debloater](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)
-list, which it downloads on first start and keeps for offline use.
+list, which it downloads on first start and keeps for offline use. Removed apps can be restored
+without the list.
 
 - ✅ No root required
 - ✅ Works in the personal profile, a work profile or a secondary user, wherever Cana is installed
@@ -61,7 +62,7 @@ change a linked profile.
 
 * Disable, keep-data removal, leftover update cleanup, and safety checks for essential apps.
   Apps that are already suspended show as suspended and can be unsuspended.
-* Durable history, Undo last batch, and a PC restore script exported from History or Logs.
+* Durable history, Undo for each batch, and a PC recovery script exported from History or Settings.
 * Recommendations from Canta's default Universal Android Debloater list (downloaded on first start, then kept for offline use), removal warnings, replacement apps from custom lists that provide them, all list categories, presets,
   APK-size sorting, and last-used sorting.
 * Exact preflight plans, persistent batch progress and stop controls, hidden-selection review,
@@ -73,7 +74,7 @@ with their profile, and Undo and the restore script still act in that profile. U
 cannot recover deleted app data or an APK Android has completely removed. See the [roadmap report](docs/roadmap/release-report.md)
 for verification and device-specific limitations.
 Exported recovery scripts leave removal steps for Cana's live profile checks; other recovery
-commands remain available in the script.
+commands remain available in the script. If you exported a recovery script with an older version of Cana, export it again: older scripts call a helper that Cana no longer contains.
 
 ## Install
 

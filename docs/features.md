@@ -26,7 +26,7 @@ History groups operations by batch and retains recovery information. Changes tha
 
 ## Presets
 
-Presets hold package removals. Import review shows new or updated preset identity, action differences, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the installed apps before any actions run. Presets saved for one profile by older versions of Cana load and apply like any other preset. Missing entries remain visible rather than being silently removed from the preset.
+Presets hold package removals. Import review shows new or updated preset identity, action differences, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the installed apps before any actions run. Presets saved for one profile by older versions of Cana load and apply like any other preset; applied in a different kind of profile, the review first says where the preset was saved. Missing entries remain visible rather than being silently removed from the preset.
 
 ## Recommendations and accessibility
 
