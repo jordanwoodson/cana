@@ -2,7 +2,7 @@
 
 Updated December 7, 2026.
 
-Cana manages Android apps and profiles locally using Shizuku. Cana has no analytics SDK, advertising SDK, developer account system, or developer-operated collection endpoint.
+Cana manages Android apps locally using Shizuku. Cana has no analytics SDK, advertising SDK, developer account system, or developer-operated collection endpoint.
 
 ## Information on your device
 

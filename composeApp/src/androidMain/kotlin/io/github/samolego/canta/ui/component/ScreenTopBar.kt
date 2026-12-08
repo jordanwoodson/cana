@@ -66,5 +66,5 @@ fun ScreenTopBar(
 @Preview(name = "Screen top bar Dracula", showBackground = true, backgroundColor = 0xFF282A36)
 @Composable
 private fun ScreenTopBarPreview() {
-    CantaTheme { ScreenTopBar({}, { androidx.compose.material3.Text("App details") }, subtitle = "Work profile") }
+    CantaTheme { ScreenTopBar({}, { androidx.compose.material3.Text("App details") }, subtitle = "Another profile (user 10)") }
 }

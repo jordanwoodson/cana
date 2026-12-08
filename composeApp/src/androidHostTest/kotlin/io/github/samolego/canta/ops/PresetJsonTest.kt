@@ -17,12 +17,17 @@ class PresetJsonTest {
         val restored = PresetJson.decode("{\"name\":\"Legacy\",\"apps\":[]}")
         assertTrue(restored.uuid.isNotBlank())
     }
-    @Test fun profileHintIsOptionalAndSurvivesRoundtripIncludingFutureKinds() {
-        for (kind in listOf("WORK", "FUTURE_PROFILE")) {
-            val preset = CantaPresetData("Profile", "", 1, setOf("test.app"), profileKind = kind)
-            assertEquals(kind, PresetJson.decode(PresetJson.encode(preset)).profileKind)
+    @Test fun importsThatCarryAProfileKindLoadAsOrdinaryPresetsAndDropIt() {
+        for (kind in listOf("\"WORK\"", "\"PERSONAL\"", "\"work\"", "\"FUTURE_PROFILE\"", "\"\"", "null")) {
+            val imported = PresetJson.decode("{\"name\":\"Profile\",\"description\":\"\",\"createdDate\":1," +
+                "\"apps\":[\"test.app\"],\"uuid\":\"profile-id\",\"profileKind\":$kind}")
+            assertEquals(CantaPresetData("Profile", "", 1, setOf("test.app"), imported.version, "profile-id"), imported)
+            assertFalse(PresetJson.encode(imported).contains("profileKind"))
+            val review = PresetPreview.reviewImport(imported, emptyList(), listOf(PresetProfileInventory(0,
+                installedPackages = emptySet(), knownPackages = setOf("test.app"))))
+            assertEquals(setOf("test.app"), review.diff.addedRemovals)
+            assertEquals(setOf("test.app"), review.profiles.single().alreadyRemovedPackages)
         }
-        assertNull(PresetJson.decode("{\"name\":\"Old\",\"apps\":[]}").profileKind)
     }
     @Test fun oldStringAndObjectArraysKeepUninstalledAndOtherProfilePackages() {
         for (apps in listOf("[\"other.profile.app\"]", "[{\"packageName\":\"other.profile.app\"}]")) {

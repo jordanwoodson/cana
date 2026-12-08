@@ -64,9 +64,9 @@ class PresetsViewModel : ViewModel() {
         }
     }
 
-    fun prepareImport(preset: CantaPresetData, context: Context, userId: Int, profileName: String?, profileKind: String?) {
+    fun prepareImport(preset: CantaPresetData, context: Context, userId: Int) {
         if (isLoading || libraryError != null) return
-        val inventory = PresetProfileInventory(userId, profileName, profileKind)
+        val inventory = PresetProfileInventory(userId)
         val review = PresetPreview.reviewImport(preset, presets, listOf(inventory))
         importReview = review
         importError = null
@@ -119,7 +119,6 @@ class PresetsViewModel : ViewModel() {
         name: String,
         description: String,
         apps: Set<String>,
-        profileKind: String? = null,
         onSuccess: () -> Unit,
         onError: () -> Unit
     ) {
@@ -127,7 +126,7 @@ class PresetsViewModel : ViewModel() {
         saving = true
         viewModelScope.launch {
             try {
-                val preset = newPreset(name, description, apps).copy(profileKind = profileKind)
+                val preset = newPreset(name, description, apps)
                 if (presetStore.savePreset(preset)) onSuccess() else onError()
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) { LogUtils.e(TAG, "Cannot save preset", e); onError() }
@@ -199,7 +198,6 @@ class PresetsViewModel : ViewModel() {
         oldPreset: CantaPresetData,
         newName: String,
         newDescription: String,
-        profileKind: String? = oldPreset.profileKind,
         onSuccess: () -> Unit,
         onError: () -> Unit
     ) {
@@ -208,7 +206,6 @@ class PresetsViewModel : ViewModel() {
                 oldPreset.copy(
                     name = newName,
                     description = newDescription,
-                    profileKind = profileKind,
                     apps = oldPreset.apps
                 )
 

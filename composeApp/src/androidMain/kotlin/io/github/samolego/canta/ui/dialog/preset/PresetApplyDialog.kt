@@ -1,7 +1,6 @@
 package io.github.samolego.canta.ui.dialog.preset
 
 import io.github.samolego.canta.generated.resources.*
-import io.github.samolego.canta.ui.menu.profileName
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +17,6 @@ import io.github.samolego.canta.ops.*
 import io.github.samolego.canta.ui.component.CheckboxRow
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
-import io.github.samolego.canta.util.apps.UserProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -32,31 +30,20 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
         io.github.samolego.canta.ui.dialog.ShizukuRequirementDialog({ if (it) authorized = true else onDismiss() })
         return
     }
-    var profiles by remember { mutableStateOf<List<UserProfile>>(emptyList()) }
-    var allProfiles by remember { mutableStateOf(false) }
-    val targets = if (allProfiles) profiles.map { it.id } else listOf(userId)
+    val targets = listOf(userId)
     var previews by remember { mutableStateOf<List<PresetProfilePreview>?>(null) }
     var warnings by remember { mutableStateOf<Map<Int, Map<String, SafetyAssessment>>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var accepted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<BatchResult?>(null) }
-    LaunchedEffect(Unit) {
-        try {
-            if (!services.profiles.refresh()) throw IllegalStateException("Profile list unavailable")
-            profiles = services.profiles.profiles.value
-        }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = e.message ?: e.toString() }
-    }
-    LaunchedEffect(preset, targets, profiles) {
+    LaunchedEffect(preset, userId) {
         warnings = null; previews = null; error = null; accepted = false
         try {
             previews = PresetPreview.forProfiles(preset, targets.map { user ->
-                val profile = profiles.find { it.id == user }
                 val inventory = services.inventory.snapshot(user)
                 val available = inventory.loaded && !inventory.stale && inventory.error == null
-                PresetProfileInventory(user, profile?.name, profile?.kind?.name,
+                PresetProfileInventory(user,
                     if (available) inventory.apps.filterNot { it.isUninstalled }.map { it.packageName }.toSet() else null,
                     if (available) inventory.apps.map { it.packageName }.toSet() else null)
             })
@@ -64,26 +51,19 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = e.message ?: e.toString() }
     }
-    val kindMismatch = preset.profileKind != null && targets.any { user -> profiles.find { it.id == user }?.kind?.name != preset.profileKind }
-    val needsConsent = warnings?.values?.any { reports -> reports.values.any { it.warnings.isNotEmpty() } } == true || kindMismatch
+    val needsConsent = warnings?.values?.any { reports -> reports.values.any { it.warnings.isNotEmpty() } } == true
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(stringResource(Res.string.apply_preset)) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(preset.name)
-            val targetNames = targets.map { profileName(it) }.joinToString()
-            Text(stringResource(Res.string.preset_apply_profiles, targetNames))
-            if (result == null && profiles.size > 1) CheckboxRow(allProfiles, { allProfiles = it }, enabled = !busy) {
-                Text(stringResource(Res.string.preset_all_profiles))
-            }
             PresetActionsContent(preset)
             previews?.let { PresetProfilePreviewContent(it) }
             if (preset.apps.isNotEmpty()) Text(stringResource(Res.string.plan_remove_data))
             Text(stringResource(Res.string.plan_reversible))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (busy || warnings == null && error == null) LinearProgressIndicator()
-            warnings?.forEach { (user, reports) ->
+            warnings?.forEach { (_, reports) ->
                 val actionable = reports.filterValues { it.protected || it.error != null || it.warnings.isNotEmpty() }
                 if (actionable.isNotEmpty()) {
-                    Text(profileName(user), style = MaterialTheme.typography.titleSmall)
                     actionable.forEach { (name, assessment) ->
                         if (assessment.protected) Text(stringResource(Res.string.safety_protected, name))
                         assessment.error?.let { Text(it) }

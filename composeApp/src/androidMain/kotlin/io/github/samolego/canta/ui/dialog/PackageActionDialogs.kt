@@ -3,7 +3,6 @@ package io.github.samolego.canta.ui.dialog
 import org.jetbrains.compose.resources.PluralStringResource
 import io.github.samolego.canta.generated.resources.*
 import org.jetbrains.compose.resources.getPluralString
-import io.github.samolego.canta.ui.menu.profileName
 
 import android.text.format.Formatter.formatFileSize
 import android.text.format.Formatter.formatShortFileSize
@@ -175,8 +174,7 @@ fun PackageActionConfirmation(
     val riskyRemoval = request.action in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA) &&
         includedApps.any { it.removalInfo in setOf(RemovalRecommendation.EXPERT, RemovalRecommendation.UNSAFE) }
     val skipped = request.requestedPackages.size - included.size
-    val profile = profileName(request.userId)
-    val title = pluralStringResource(request.action.confirmationTitle(), included.size, included.size, profile)
+    val title = pluralStringResource(request.action.confirmationTitle(), included.size, included.size)
     val updateConsent = (cleanup || reset) && checked.orEmpty().any { it.packageName in included && it.otherInstalledProfiles.isNotEmpty() }
     val needsConsent = warnings.isNotEmpty() || updateConsent
     AlertDialog(onDismissRequest = onDismiss,

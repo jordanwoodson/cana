@@ -7,8 +7,15 @@ import io.github.samolego.canta.data.proto.OperationRecord
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 
-class UndoCoordinator(private val history: HistoryStore, private val packages: PackageOps,
-    private val batches: BatchCoordinator? = null) {
+/**
+ * Undo runs each record in the user it was recorded for, so a batch Cana once applied in another profile
+ * (user 10, say) is undone there, not in the profile Cana now runs in.
+ */
+class UndoCoordinator internal constructor(private val history: HistoryStore, private val batches: BatchCoordinator?,
+    private val undoRecord: suspend (OperationRecord, String, Set<String>) -> OperationResult) {
+    constructor(history: HistoryStore, packages: PackageOps, batches: BatchCoordinator? = null) :
+        this(history, batches, { record, batch, approved -> packages.undo(record, batch, approved) })
+
     suspend fun lastBatch(): List<OperationRecord> = ManagementPolicy.lastBatch(history.records.first())
     suspend fun undo(records: List<OperationRecord>, approved: Map<Int, Set<String>> = emptyMap()): BatchResult {
         val captured = records.toList()
@@ -16,7 +23,7 @@ class UndoCoordinator(private val history: HistoryStore, private val packages: P
         val execute: suspend (OperationRecord, String) -> OperationResult = { record, batch ->
             // Changes made by removed features, and unsuspends, are no longer undone in Cana; the restore script still restores them.
             val result = if (record.action in ManagementPolicy.undoRefused) OperationResult(false, getString(Res.string.undo_unsupported))
-                else packages.undo(record, batch, approvals[record.userId].orEmpty())
+                else undoRecord(record, batch, approvals[record.userId].orEmpty())
             result.copy(message = "${record.packageName} · user ${record.userId}: ${result.message}")
         }
         return if (batches != null) batches.run("Undo", captured.mapIndexed { index, record ->

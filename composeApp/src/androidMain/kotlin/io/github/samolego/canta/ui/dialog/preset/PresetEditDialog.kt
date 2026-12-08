@@ -12,11 +12,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.ops.CanaServices
-import io.github.samolego.canta.ui.component.CheckboxRow
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PresetsViewModel
 import io.github.samolego.canta.data.preset.CantaPresetData
-import io.github.samolego.canta.ui.menu.profileName
 
 @Composable
 private fun PresetDialog(
@@ -24,16 +22,13 @@ private fun PresetDialog(
     initialName: String,
     initialDescription: String,
     captureApps: List<Pair<String, String>>? = null,
-    captureProfile: String = "",
-    profileKind: String? = null,
     busy: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, description: String, profileKind: String?) -> Unit
+    onConfirm: (name: String, description: String) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var description by remember { mutableStateOf(initialDescription) }
     var nameError by remember { mutableStateOf(false) }
-    var includeProfile by remember { mutableStateOf(profileKind != null) }
     var showCapturedApps by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -52,7 +47,7 @@ private fun PresetDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 captureApps?.let { apps ->
-                    Text(pluralStringResource(Res.plurals.preset_capture_summary, apps.size, apps.size, captureProfile),
+                    Text(pluralStringResource(Res.plurals.preset_capture_summary, apps.size, apps.size),
                         style = MaterialTheme.typography.bodyMedium)
                     if (apps.isNotEmpty()) {
                         TextButton(onClick = { showCapturedApps = !showCapturedApps }) {
@@ -92,16 +87,13 @@ private fun PresetDialog(
                     maxLines = 3
                 )
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (profileKind != null) CheckboxRow(includeProfile, { includeProfile = it }, enabled = !busy) {
-                    Text(stringResource(Res.string.preset_remember_profile, profileKind))
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onConfirm(name.trim(), description.trim(), profileKind.takeIf { includeProfile })
+                        onConfirm(name.trim(), description.trim())
                     } else {
                         nameError = true
                     }
@@ -131,17 +123,12 @@ fun PresetCreateDialog(
         initialName = "",
         initialDescription = "",
         captureApps = capturedApps.map { it.name to it.packageName },
-        captureProfile = profileName(appListViewModel.selectedUserId),
-        profileKind = appListViewModel.selectedProfile?.kind?.name
-            ?: appListViewModel.users.find { it.id == appListViewModel.selectedUserId }?.kind?.name
-            ?: "PERSONAL".takeIf { appListViewModel.selectedUserId == 0 },
         busy = presetViewModel.isLoading,
         onDismiss = closeDialog,
-        onConfirm = { name, description, kind ->
+        onConfirm = { name, description ->
             presetViewModel.savePreset(
                 name = name,
                 description = description,
-                profileKind = kind,
                 apps = capturedApps.map { it.packageName }.toSet(),
                 onSuccess = { closeDialog() },
                 onError = {
@@ -164,14 +151,12 @@ fun PresetEditDialog(
         title = stringResource(Res.string.edit),
         initialName = preset.name,
         initialDescription = preset.description,
-        profileKind = preset.profileKind,
         onDismiss = closeDialog,
-        onConfirm = { name, description, kind ->
+        onConfirm = { name, description ->
             presetViewModel.updatePreset(
                 oldPreset = preset,
                 newName = name,
                 newDescription = description,
-                profileKind = kind,
                 onSuccess = { closeDialog() },
                 onError = {
                     uiMessages.post(presetSaveErrorText)

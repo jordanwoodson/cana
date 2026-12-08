@@ -44,7 +44,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -77,7 +76,6 @@ import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
 import io.github.samolego.canta.data.CantaSettings
-import io.github.samolego.canta.ui.dialog.ShizukuRequirementDialog
 import io.github.samolego.canta.ui.dialog.PackageActionDialogs
 import io.github.samolego.canta.ui.component.fab.ExpandableFAB
 import io.github.samolego.canta.ui.viewmodel.PackageAction
@@ -91,10 +89,7 @@ import io.github.samolego.canta.ui.viewmodel.PresetsViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModelFactory
 import io.github.samolego.canta.util.apps.Filter
-import io.github.samolego.canta.util.apps.UserProfile
-import io.github.samolego.canta.ui.theme.LocalCanaColors
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
-import io.github.samolego.canta.util.shizuku.AuthorizationState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -184,7 +179,7 @@ fun CantaApp(
             CompositionLocalProvider(LocalPaneRoot provides (panes.twoPane && closes)) { content(entry) }
         }
         composable(Screen.Welcome.route) {
-            WelcomePage(appListViewModel, closeApp) {
+            WelcomePage(closeApp) {
                 CanaServices.getInstance().settings.setDisableRiskDialog(true)
                 withContext(Dispatchers.Main.immediate) {
                     navController.navigate(Screen.Main.route) {
@@ -281,15 +276,8 @@ private fun MainContent(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val profileLoadFailed = stringResource(Res.string.profiles_load_failed)
-    val profileKind = appListViewModel.selectedProfile?.kind
-        ?: if (appListViewModel.selectedUserId == 0 && UserProfile.currentUserId == 0) UserProfile.Kind.PERSONAL else UserProfile.Kind.OTHER
-    val headerColor = LocalCanaColors.current.profileTint(profileKind)
-    val headerContentColor = when (profileKind) {
-        UserProfile.Kind.PERSONAL -> MaterialTheme.colorScheme.onPrimaryContainer
-        UserProfile.Kind.WORK -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.onSecondaryContainer
-    }
+    val headerColor = MaterialTheme.colorScheme.primaryContainer
+    val headerContentColor = MaterialTheme.colorScheme.onPrimaryContainer
     // Unfolded there is height to spare, and a fixed bar stays level with the page beside it.
     val scrollBehavior = if (twoPane) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.enterAlwaysScrollBehavior()
     val installedCount = appListViewModel.allApps.count { !it.isUninstalled }
@@ -297,9 +285,6 @@ private fun MainContent(
 
     // Selected tab
     var selectedAppsType by remember { mutableStateOf(AppsType.INSTALLED) }
-
-    var showShizukuDialog by rememberSaveable { mutableStateOf(false) }
-
 
     val pagerState = listState.pager
 
@@ -310,29 +295,7 @@ private fun MainContent(
     }
 
 
-    var showProfilesMenu by remember { mutableStateOf(false) }
-
-    LaunchedEffect(appListViewModel) {
-        ShizukuPermission.refresh()
-        ShizukuPermission.state.collect { authorization ->
-            if (authorization == AuthorizationState.GRANTED) appListViewModel.loadUsers()
-        }
-    }
-
-    val openProfilesMenu = {
-        coroutineScope.launch {
-            if (appListViewModel.loadUsers()) {
-                showProfilesMenu = true
-            } else {
-                io.github.samolego.canta.ops.CanaServices.getInstance().uiMessages.post(profileLoadFailed)
-            }
-        }
-    }
-
-    if (showShizukuDialog) ShizukuRequirementDialog { proceed ->
-        showShizukuDialog = false
-        if (proceed) openProfilesMenu()
-    }
+    LaunchedEffect(appListViewModel) { ShizukuPermission.refresh() }
 
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -343,21 +306,6 @@ private fun MainContent(
                 navigateToPage = navigateToPage,
                 appListViewModel = appListViewModel,
                 selectedAppsType = selectedAppsType,
-                showProfilesMenu = showProfilesMenu,
-                onProfilesClick = {
-                    // Other profiles can only be seen through Shizuku
-                    if (ShizukuPermission.isCantaAuthorized()) {
-                        openProfilesMenu()
-                    } else {
-                        showShizukuDialog = true
-                    }
-                },
-                onProfileSelected = { profile ->
-                    coroutineScope.launch {
-                        appListViewModel.selectUser(profile, context.packageManager, context)
-                    }
-                },
-                onDismissProfilesMenu = { showProfilesMenu = false },
                 containerColor = headerColor,
                 scrollBehavior = scrollBehavior,
             )
@@ -455,7 +403,7 @@ private fun MainContent(
                         enableSelectAll = enableSelectAll,
                         onOpenDetails = { pkg, user -> navigateToPage(Screen.AppDetail.path(pkg, user)) },
                         listState = listState.lists[page],
-                        openPackage = openTarget?.takeIf { it.userId == appListViewModel.selectedUserId }?.packageName,
+                        openPackage = openTarget?.takeIf { it.userId == appListViewModel.userId }?.packageName,
                     )
                 }
             }

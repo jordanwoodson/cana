@@ -120,10 +120,12 @@ private fun CantaPresetData.toProto(): CantaPresetProto = CantaPresetProto(
     apps = apps.toList(),
     version = version,
     uuid = uuid,
-    profileKind = profileKind,
 )
 
-/** Privacy lockdown ([CantaPresetProto.lockdown]) was removed from Cana: a stored one is ignored and dropped on the next write. */
+/**
+ * Privacy lockdown ([CantaPresetProto.lockdown]) and the profile kind ([CantaPresetProto.profileKind])
+ * were removed from Cana: stored ones are ignored and dropped on the next write.
+ */
 private fun CantaPresetProto.toData(): CantaPresetData = CantaPresetData(
     name = name,
     description = description,
@@ -131,5 +133,4 @@ private fun CantaPresetProto.toData(): CantaPresetData = CantaPresetData(
     apps = apps.toSet(),
     version = version.ifEmpty { "1.0" },
     uuid = uuid,
-    profileKind = profileKind?.takeIf { it.isNotBlank() },
 )

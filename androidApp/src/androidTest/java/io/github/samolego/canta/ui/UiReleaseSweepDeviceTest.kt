@@ -98,10 +98,9 @@ class UiReleaseSweepDeviceTest {
         val imported = CantaPresetData(
             "Work profile cleanup", "Remove optional apps from the work profile.", 1,
             setOf("example.optional.weather", "example.optional.partner"), uuid = "ui-sweep-only",
-            profileKind = "WORK",
         )
         val review = PresetPreview.reviewImport(imported, emptyList(), listOf(
-            PresetProfileInventory(userId, "Personal", "PERSONAL", setOf("example.optional.weather")),
+            PresetProfileInventory(userId, setOf("example.optional.weather")),
         ))
         try {
             settings.setDisableRiskDialog(true)
@@ -113,7 +112,7 @@ class UiReleaseSweepDeviceTest {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         when (host) {
                             Host.APP -> CantaApp(closeApp = {})
-                            Host.WELCOME -> WelcomePage(model, onExit = {}, onFinished = {})
+                            Host.WELCOME -> WelcomePage(onExit = {}, onFinished = {})
                             Host.RESTORE -> PackageActionConfirmation(
                                 PackageActionRequest(PackageAction.REINSTALL, userId, apps.filter { it.isUninstalled }),
                                 model, onDismiss = { host = Host.EMPTY },
@@ -233,7 +232,7 @@ class UiReleaseSweepDeviceTest {
             switchHost(Host.IMPORT_REVIEW)
             text(Res.string.preset_review_import).assertIsDisplayed()
             capture("21-preset-import-review")
-            text(Res.string.preset_profile_mismatch).performScrollTo().assertIsDisplayed()
+            text(Res.string.preset_import_missing, "example.optional.partner").performScrollTo().assertIsDisplayed()
             capture("22-preset-import-review-availability")
             text(Res.string.cancel).assertIsDisplayed().performClick()
 

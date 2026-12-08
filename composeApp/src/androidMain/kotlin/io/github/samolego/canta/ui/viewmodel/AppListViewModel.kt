@@ -21,7 +21,6 @@ import io.github.samolego.canta.ops.OperationResult
 import io.github.samolego.canta.ops.UpdateImpact
 import io.github.samolego.canta.util.BloatData
 import io.github.samolego.canta.util.BloatListRepository
-import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.apps.AppInfo
 import io.github.samolego.canta.util.apps.Filter
 import io.github.samolego.canta.util.apps.UserProfile
@@ -48,7 +47,7 @@ class AppListViewModel(
 
     val leftoverUpdates by derivedStateOf { apps.filter { it.isUninstalled && it.isUpdatedSystemApp } }
 
-    fun requestAction(action: PackageAction, packages: List<String> = selectedApps.keys.toList(), userId: Int = selectedUserId) {
+    fun requestAction(action: PackageAction, packages: List<String> = selectedApps.keys.toList(), userId: Int = this.userId) {
         if (isOperating) return
         val selected = inventory.state(userId).apps.filter { it.packageName in packages &&
             it.isUninstalled == (action in setOf(PackageAction.REINSTALL, PackageAction.REMOVE_UPDATES)) }
@@ -93,7 +92,7 @@ class AppListViewModel(
                 PackageAction.DISABLE, PackageAction.ENABLE -> packageOps.setEnabled(pkg, item.userId,
                     request.action == PackageAction.ENABLE, warnings[pkg].orEmpty(), batchId)
                 PackageAction.UNSUSPEND -> packageOps.unsuspend(pkg, item.userId, batchId)
-            }.also { if (it.success && !it.skipped && item.userId == selectedUserId) selectedApps.remove(pkg) }
+            }.also { if (it.success && !it.skipped && item.userId == userId) selectedApps.remove(pkg) }
         }
     }
 
@@ -108,25 +107,14 @@ class AppListViewModel(
         return ActionChoices.forSelection(selected, selected.isNotEmpty() && selected.all { it.isUninstalled }).primary
     }
 
-    companion object { private const val TAG = "AppListViewModel" }
     private var customInventory: io.github.samolego.canta.ops.InventoryRepository? = null
     private val inventory get() = customInventory ?: CanaServices.getInstance().inventory
-    private val inventoryState get() = inventory.state(selectedUserId)
+    private val inventoryState get() = inventory.state(userId)
     val allApps: List<AppInfo> get() = inventoryState.apps
     private val apps: List<AppInfo> get() = allApps
-    private var selectedUser by mutableStateOf<UserProfile?>(null)
 
-    private val profileDirectory get() = CanaServices.getInstance().profiles
-
-    /** The shared directory is authoritative for every screen. */
-    val users: List<UserProfile> get() = profileDirectory.profiles.value
-
-    val selectedUserId: Int
-        get() = selectedUser?.id ?: UserProfile.currentUserId
-
-    /** The selected profile, including the initial current-user directory entry. */
-    val selectedProfile: UserProfile?
-        get() = selectedUser ?: profileDirectory.find(selectedUserId)
+    /** Cana manages only the Android user (profile) it runs in. */
+    val userId: Int get() = UserProfile.currentUserId
 
     val loadError: String? get() = inventoryState.error
 
@@ -204,20 +192,6 @@ class AppListViewModel(
 
     val needsReload: Boolean get() = inventoryState.stale
 
-    /** Lists the users / profiles on the device through Shizuku. */
-    suspend fun loadUsers(): Boolean = profileDirectory.refresh()
-
-    /** Switches to managing apps of [user]. */
-    suspend fun selectUser(user: UserProfile, packageManager: PackageManager, context: Context) {
-        val changed = user.id != selectedUserId
-        selectedUser = user
-        if (changed) {
-            LogUtils.i(TAG, "Switching to user ${user.id} (${user.kind})")
-            selectedApps.clear()
-            loadInstalled(packageManager, context)
-        }
-    }
-
     suspend fun loadInstalled(
         packageManager: PackageManager,
         context: Context,
@@ -227,9 +201,8 @@ class AppListViewModel(
             customInventory = io.github.samolego.canta.ops.InventoryRepository(context.applicationContext, viewModelScope,
                 CanaServices.getInstance().bloatList, bloatListLoader)
         }
-        val user = selectedUserId
-        inventory.refresh(user, forceRefresh)
-        if (user == selectedUserId && !usageAvailable) {
+        inventory.refresh(userId, forceRefresh)
+        if (!usageAvailable) {
             if (sortOrder == AppSort.LAST_USED) sortOrder = AppSort.NAME
             activeFilterIds -= Filter.unused.id
         }

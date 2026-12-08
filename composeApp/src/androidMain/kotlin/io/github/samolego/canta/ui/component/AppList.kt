@@ -148,7 +148,7 @@ fun AppList(
                         AppTile(
                                 modifier = Modifier,
                                 appInfo = appInfo,
-                                userId = appListModel.selectedUserId,
+                                userId = appListModel.userId,
                                 isSelected =
                                         appListModel.selectedApps.contains(appInfo.packageName),
                                 enabled = !appListModel.isOperating,
@@ -159,7 +159,7 @@ fun AppList(
                                         appListModel.selectedApps.remove(appInfo.packageName)
                                     }
                                 },
-                                onShowDialog = { onOpenDetails(appInfo.packageName, appListModel.selectedUserId) },
+                                onShowDialog = { onOpenDetails(appInfo.packageName, appListModel.userId) },
                                 isOpen = appInfo.packageName == openPackage,
                         )
                     }
@@ -173,22 +173,19 @@ fun AppList(
                         contentAlignment = Alignment.Center
                 ) {
                     val error = appListModel.loadError
-                    val disconnected = appListModel.selectedUserId != io.github.samolego.canta.util.apps.UserProfile.currentUserId &&
-                        !io.github.samolego.canta.util.shizuku.ShizukuPermission.isCantaAuthorized()
                     val noMatches = appListModel.allApps.any { it.isUninstalled == (appType == AppsType.UNINSTALLED) }
                     EmptyState(
-                        icon = if (error != null || disconnected) Icons.Default.Warning else Icons.Default.Info,
-                        title = stringResource(if (error != null || disconnected) Res.string.inventory_unavailable_title
+                        icon = if (error != null) Icons.Default.Warning else Icons.Default.Info,
+                        title = stringResource(if (error != null) Res.string.inventory_unavailable_title
                             else if (noMatches) Res.string.inventory_no_matches_title else Res.string.inventory_empty_title),
                         body = stringResource(when {
-                            disconnected -> Res.string.inventory_disconnected
                             error != null -> Res.string.inventory_unavailable
                             noMatches -> Res.string.inventory_no_matches
                             appType == AppsType.UNINSTALLED -> Res.string.inventory_empty_removed
                             else -> Res.string.inventory_empty
                         }),
                     ) {
-                        if (error != null || disconnected) {
+                        if (error != null) {
                             val scope = androidx.compose.runtime.rememberCoroutineScope()
                             androidx.compose.material3.TextButton(onClick = { scope.launch { appListModel.loadInstalled(context.packageManager, context) } }) {
                                 Text(stringResource(Res.string.inventory_retry))

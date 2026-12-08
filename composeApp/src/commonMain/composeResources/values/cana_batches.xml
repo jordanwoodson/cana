@@ -56,13 +56,13 @@
     <string name="plan_reversible">Cana records the previous state for recovery. Review History after applying these changes.</string>
     <string name="plan_update_loss">Removing updates changes the shared app version across profiles. The exact previous version may need to be downloaded again.</string>
     <string name="plan_empty">No eligible changes. Close this review and update your selection.</string>
-    <plurals name="confirm_uninstall_title"><item quantity="one">Uninstall %1$d app from %2$s?</item><item quantity="other">Uninstall %1$d apps from %2$s?</item></plurals>
-    <plurals name="confirm_uninstall_keep_data_title"><item quantity="one">Uninstall %1$d app from %2$s and keep its data?</item><item quantity="other">Uninstall %1$d apps from %2$s and keep their data?</item></plurals>
-    <plurals name="confirm_disable_title"><item quantity="one">Disable %1$d app in %2$s?</item><item quantity="other">Disable %1$d apps in %2$s?</item></plurals>
-    <plurals name="confirm_enable_title"><item quantity="one">Enable %1$d app in %2$s?</item><item quantity="other">Enable %1$d apps in %2$s?</item></plurals>
-    <plurals name="confirm_unsuspend_title"><item quantity="one">Unsuspend %1$d app in %2$s?</item><item quantity="other">Unsuspend %1$d apps in %2$s?</item></plurals>
-    <plurals name="confirm_reinstall_title"><item quantity="one">Reinstall %1$d app in %2$s?</item><item quantity="other">Reinstall %1$d apps in %2$s?</item></plurals>
-    <plurals name="confirm_remove_updates_title"><item quantity="one">Remove updates for %1$d app in %2$s?</item><item quantity="other">Remove updates for %1$d apps in %2$s?</item></plurals>
+    <plurals name="confirm_uninstall_title"><item quantity="one">Uninstall %1$d app?</item><item quantity="other">Uninstall %1$d apps?</item></plurals>
+    <plurals name="confirm_uninstall_keep_data_title"><item quantity="one">Uninstall %1$d app and keep its data?</item><item quantity="other">Uninstall %1$d apps and keep their data?</item></plurals>
+    <plurals name="confirm_disable_title"><item quantity="one">Disable %1$d app?</item><item quantity="other">Disable %1$d apps?</item></plurals>
+    <plurals name="confirm_enable_title"><item quantity="one">Enable %1$d app?</item><item quantity="other">Enable %1$d apps?</item></plurals>
+    <plurals name="confirm_unsuspend_title"><item quantity="one">Unsuspend %1$d app?</item><item quantity="other">Unsuspend %1$d apps?</item></plurals>
+    <plurals name="confirm_reinstall_title"><item quantity="one">Reinstall %1$d app?</item><item quantity="other">Reinstall %1$d apps?</item></plurals>
+    <plurals name="confirm_remove_updates_title"><item quantity="one">Remove updates for %1$d app?</item><item quantity="other">Remove updates for %1$d apps?</item></plurals>
     <plurals name="confirm_skipped_count"><item quantity="one">%1$d will be skipped</item><item quantity="other">%1$d will be skipped</item></plurals>
     <string name="confirm_uninstall_system_consequence">You can reinstall system apps from Removed. Their data in this profile is deleted.</string>
     <string name="confirm_uninstall_user_consequence">If no other profile has an app, it is removed from the device and must be installed again from its source.</string>

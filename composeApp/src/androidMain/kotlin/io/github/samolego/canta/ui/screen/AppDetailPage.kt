@@ -1,7 +1,6 @@
 package io.github.samolego.canta.ui.screen
 
 import io.github.samolego.canta.generated.resources.*
-import io.github.samolego.canta.ui.menu.profileName
 
 import android.content.ClipData
 import android.content.Intent
@@ -69,7 +68,7 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
         onNavigateBack = onNavigateBack,
         title = { Text(app?.name ?: target.packageName, style = MaterialTheme.typography.titleMedium,
             maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        subtitle = profileName(target.userId),
+        subtitle = io.github.samolego.canta.ui.component.otherProfileLabel(target.userId),
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {

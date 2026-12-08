@@ -40,12 +40,32 @@ class PresetStoreTest {
         val backing = MemoryStorage(ProtoBuf.encodeToByteArray(PresetsListProto.serializer(), PresetsListProto(listOf(stored))))
         val store = CantaPresetStore(presetsStore(backing))
         val loaded = store.presetsFlow.first().single()
-        assertEquals(CantaPresetData("Older", "", 0, setOf("remove.me"), version = loaded.version, uuid = "older-id",
-            profileKind = "WORK"), loaded)
+        assertEquals(CantaPresetData("Older", "", 0, setOf("remove.me"), version = loaded.version, uuid = "older-id"), loaded)
         assertTrue(store.updatePreset(loaded, loaded.copy(description = "Edited")))
         val written = ProtoBuf.decodeFromByteArray(PresetsListProto.serializer(), backing.content!!).presets.single()
         assertTrue(written.lockdown.isEmpty())
+        assertNull(written.profileKind)
         assertEquals(listOf("remove.me"), written.apps)
+    }
+
+    @Test fun storedProfileScopedPresetsLoadAsOrdinaryPresets() = runBlocking {
+        val kinds = listOf("WORK", "PERSONAL", "work", "FUTURE_PROFILE")
+        val stored = kinds.mapIndexed { i, kind ->
+            CantaPresetProto(name = kind, apps = listOf("remove.me"), uuid = "id-$i", profileKind = kind)
+        } + CantaPresetProto(name = "Plain", apps = listOf("remove.me"), uuid = "plain")
+        val backing = MemoryStorage(ProtoBuf.encodeToByteArray(PresetsListProto.serializer(), PresetsListProto(stored)))
+        val store = CantaPresetStore(presetsStore(backing))
+        val loaded = store.presetsFlow.first()
+        assertEquals(kinds + "Plain", loaded.map { it.name })
+        val plain = loaded.last()
+        loaded.forEachIndexed { i, preset ->
+            assertEquals(plain.copy(name = preset.name, uuid = preset.uuid), preset)
+            if (i < kinds.size) assertEquals("id-$i", preset.uuid)
+        }
+        val review = PresetPreview.forProfiles(loaded.first(), listOf(
+            io.github.samolego.canta.ops.PresetProfileInventory(0, installedPackages = setOf("remove.me"))))
+        assertTrue(review.single().inventoryAvailable)
+        assertTrue(review.single().missingPackages.isEmpty())
     }
 
     @Test fun cancelDoesNotWriteAndConfirmationPersistsExactlyTheReviewedRevision() = runBlocking {
@@ -57,7 +77,7 @@ class PresetStoreTest {
             val store = CantaPresetStore(presetsStore(FileAppStorage(file)))
             val original = CantaPresetData("Before", "Saved", 10, setOf("old.app"), uuid = "same-id")
             assertTrue(store.savePreset(original))
-            val imported = original.copy(name = "After", apps = setOf("new.app"), profileKind = "WORK")
+            val imported = original.copy(name = "After", apps = setOf("new.app"))
             val review = PresetPreview.reviewImport(imported, store.presetsFlow.first(), emptyList())
             assertEquals(original, store.presetsFlow.first().single())
             assertEquals(PresetImportResult.SAVED, store.saveReviewedImport(review))

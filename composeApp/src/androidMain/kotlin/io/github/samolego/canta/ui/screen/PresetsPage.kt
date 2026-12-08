@@ -61,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ui.component.ScreenTopBar
-import io.github.samolego.canta.ui.component.StatusChip
 import io.github.samolego.canta.ui.dialog.preset.ImportPresetDialog
 import io.github.samolego.canta.ui.dialog.preset.PresetCreateDialog
 import io.github.samolego.canta.ui.dialog.preset.PresetImportReviewDialog
@@ -171,7 +170,7 @@ fun PresetsPage(
                                     }
                                 },
                                 onApply = {
-                                    val user = appListViewModel.selectedUserId
+                                    val user = appListViewModel.userId
                                     currentDialog = {
                                         io.github.samolego.canta.ui.dialog.preset.PresetApplyDialog(preset, user) {
                                             currentDialog = null
@@ -231,9 +230,7 @@ private fun ImportDialog(
     val uiMessages = remember { CanaServices.getInstance().uiMessages }
     var importError by remember { mutableStateOf<String?>(null) }
     val review: (CantaPresetData) -> Unit = { preset ->
-        val profile = appListViewModel.selectedProfile
-            ?: appListViewModel.users.firstOrNull { it.id == appListViewModel.selectedUserId }
-        presetViewModel.prepareImport(preset, context, appListViewModel.selectedUserId, profile?.name, profile?.kind?.name)
+        presetViewModel.prepareImport(preset, context, appListViewModel.userId)
         hideDialog()
     }
     val failure = { importError = importFailedText; uiMessages.post(importFailedText) }
@@ -342,10 +339,6 @@ private fun PresetCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 4.dp)
                         )
-                    }
-                    preset.profileKind?.let { kind ->
-                        StatusChip(kind.lowercase().replaceFirstChar { it.titlecase() }, Icons.Default.Person,
-                            modifier = Modifier.padding(top = 8.dp))
                     }
 
                     FlowRow(

@@ -1,7 +1,8 @@
 package io.github.samolego.canta.ui.screen
 
 import io.github.samolego.canta.generated.resources.*
-import io.github.samolego.canta.ui.menu.profileName
+import io.github.samolego.canta.ui.component.otherProfileLabel
+import io.github.samolego.canta.ui.component.withOtherProfile
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,7 +49,6 @@ fun HistoryPage(onNavigateBack: () -> Unit) {
     val records = historyState.records
     val quarantined = historyState.quarantinedRecords
     var showQuarantined by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { services.profiles.refresh() }
     val stored by services.batchStore.state.collectAsStateWithLifecycle(io.github.samolego.canta.data.BatchReadState())
     val batches = stored.batches
     val active by services.batches.active.collectAsStateWithLifecycle()
@@ -86,11 +86,11 @@ fun HistoryPage(onNavigateBack: () -> Unit) {
                         val action = items.firstOrNull()?.action ?: group.records.firstOrNull()?.action.orEmpty()
                         val count = if (items.isNotEmpty()) items.size else group.records.count { it.undoOf.isEmpty() }.coerceAtLeast(1)
                         val userIds = (items.map { it.userId } + group.records.map { it.userId }).distinct()
-                        val profiles = if (action == "system") stringResource(Res.string.device_wide)
-                            else userIds.map { profileName(it) }.joinToString(", ")
+                        val scopeLabel = if (action == "system") stringResource(Res.string.device_wide)
+                            else userIds.mapNotNull { otherProfileLabel(it) }.joinToString(", ")
                         val countLabel = if (action == "system") pluralStringResource(Res.plurals.history_setting_count, count, count)
                             else pluralStringResource(Res.plurals.history_app_count, count, count)
-                        Text("${actionLabel(action)} · $countLabel · $profiles",
+                        Text(listOf(actionLabel(action), countLabel, scopeLabel).filter { it.isNotEmpty() }.joinToString(" · "),
                             style = MaterialTheme.typography.titleMedium)
                         val failed = if (items.isNotEmpty()) items.count { it.status == "completed" && !it.success }
                             else group.records.count { it.completed && !it.success }
@@ -155,7 +155,7 @@ fun HistoryPage(onNavigateBack: () -> Unit) {
                             } }?.forEach { item ->
                                 HorizontalDivider()
                                 Text(item.packageName.ifBlank { stringResource(Res.string.device_wide) })
-                                Text(actionLabel(item.action) + " · " + profileName(item.userId), style = MaterialTheme.typography.bodySmall)
+                                Text(withOtherProfile(actionLabel(item.action), item.userId), style = MaterialTheme.typography.bodySmall)
                                 Text(when (item.status) {
                                     "queued" -> stringResource(Res.string.batch_queued)
                                     "running" -> stringResource(Res.string.batch_running)
@@ -183,7 +183,8 @@ private fun HistoryRecordContent(record: OperationRecord, running: Boolean = fal
     Text(appName, style = MaterialTheme.typography.titleSmall)
     if (appName != record.packageName && record.packageName.isNotBlank())
         Text(record.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(actionLabel(record.action) + " · " + if (record.action == "system") stringResource(Res.string.device_wide) else profileName(record.userId))
+    Text(if (record.action == "system") actionLabel(record.action) + " · " + stringResource(Res.string.device_wide)
+        else withOtherProfile(actionLabel(record.action), record.userId))
     Text(if (!record.completed) stringResource(if (running) Res.string.batch_running else Res.string.history_pending) else record.resultMessage,
         color = if (record.completed && !record.success) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     if (record.recoveryComplete) Text(stringResource(Res.string.history_recovery_complete), style = MaterialTheme.typography.labelMedium)
@@ -259,7 +260,7 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.undo_batch_description))
             records.forEach { record ->
-                Text("${record.packageName} · " + actionLabel(record.action) + " · " + profileName(record.userId))
+                Text(withOtherProfile("${record.packageName} · " + actionLabel(record.action), record.userId))
                 RestoreScript.plan(record).notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             warnings.forEach { Text("${it.kind}: ${it.detail}") }

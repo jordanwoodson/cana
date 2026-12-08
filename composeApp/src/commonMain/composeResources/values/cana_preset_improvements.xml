@@ -11,15 +11,12 @@
     <string name="preset_import_removed_removal">Removed from removal list: %1$s</string>
     <string name="preset_import_changes">Changes to saved actions</string>
     <string name="preset_import_no_action_changes">No changes to the apps to remove.</string>
-    <string name="preset_import_profile_change">Profile hint: %1$s → %2$s</string>
-    <string name="preset_import_no_profile">Any profile</string>
     <string name="preset_import_actions">Actions after import</string>
     <string name="preset_import_empty">This preset has no saved actions.</string>
     <string name="preset_import_missing">Unavailable target: %1$s</string>
     <string name="preset_import_removed">Already removed: %1$s</string>
     <string name="preset_import_inventory_unavailable">Package availability could not be checked for this profile. It will be checked again before applying.</string>
     <string name="preset_import_inventory_checked">All targets are available in this profile.</string>
-    <string name="preset_import_profile_unknown">The selected profile kind could not be checked against the preset hint.</string>
     <string name="preset_import_checking">Checking package availability…</string>
     <string name="preset_import_changed">The saved preset changed during review. The differences have been refreshed. Review them again before updating.</string>
     <string name="preset_import_saved">Preset imported</string>

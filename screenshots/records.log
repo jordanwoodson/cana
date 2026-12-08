@@ -60,3 +60,26 @@
   removed: privacy_phone.png
   removed: privacy_unfolded.png
 
+2026-12-08T01:16Z  Claude Code (7ce224e)
+  why: Remove profile switching: no profile chip in the top bar, no profile subtitle on app details or profile suffix in History, welcome has two steps and no 'in each profile'
+  changed: app-details_cover.png
+  changed: app-details_phone.png
+  changed: app-details_unfolded.png
+  changed: apps_cover.png
+  changed: apps-error_phone.png
+  changed: apps_phone.png
+  changed: apps-removed_cover.png
+  changed: apps-removed_phone.png
+  changed: apps-removed_unfolded.png
+  changed: apps_unfolded.png
+  changed: history_cover.png
+  changed: history_phone.png
+  changed: history_unfolded.png
+  changed: welcome_cover.png
+  changed: welcome_phone.png
+  changed: welcome-shizuku-missing_phone.png
+  changed: welcome-shizuku-not-authorised_phone.png
+  changed: welcome-shizuku-ready_phone.png
+  changed: welcome-shizuku-stopped_phone.png
+  changed: welcome_unfolded.png
+

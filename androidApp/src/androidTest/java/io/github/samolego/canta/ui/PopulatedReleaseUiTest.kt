@@ -70,7 +70,7 @@ class PopulatedReleaseUiTest {
         val preset = CantaPresetData(
             "Work profile cleanup", "Optional apps saved for review before applying.", 1_790_000_000_000,
             setOf("example.cana.visual.weather", "example.cana.visual.partner"),
-            uuid = "ui-populated-preset", profileKind = "WORK",
+            uuid = "ui-populated-preset",
         )
         val models = withContext(Dispatchers.Main) { PresetsViewModel() to AppListViewModel() }
         var mounted by mutableStateOf(true)

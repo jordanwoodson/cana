@@ -1,19 +1,20 @@
 ---
 title: Cana - Usage
-description: Review and manage apps in a selected Android profile.
+description: Review and manage apps in the Android profile Cana is installed in.
 ---
 # Usage
 
+Cana manages the Android profile it is installed in. To manage a work profile,
+install Cana inside the work profile and open that copy.
+
 1. Start Shizuku and grant Cana access when prompted.
-2. Choose a profile from the top bar. Its name and Android user ID stay visible,
-   including while searching.
-3. Open **Installed** or **Removed**, then search or filter. Tap an app for its
-   details. Android App info targets that profile.
-4. Select apps individually or use **Select visible**. The selection bar shows
+2. Open **Installed** or **Removed**, then search or filter. Tap an app for its
+   details, which also open Android App info.
+3. Select apps individually or use **Select visible**. The selection bar shows
    all selected targets and how many are hidden. **Review selection** lists them;
    **Clear selection** removes them all.
-5. Choose **Review actions**, select an action, and inspect the plan. Check the
-   exact apps, profile, exclusions, data-loss limits, and effects on other profiles.
+4. Choose **Review actions**, select an action, and inspect the plan. Check the
+   exact apps, exclusions, data-loss limits, and effects on other profiles.
    Confirm with **Apply reviewed changes** and authenticate if requested.
 
 The Shizuku setup dialog updates when you return from Shizuku. Authorization waits
@@ -40,20 +41,20 @@ Review History before retrying. A pending result is never reported as success.
 ## Recovery
 
 History groups changes by batch and exposes **Undo last batch**, individual
-results, and expandable before/after diagnostics. Undo reviews the recorded
-profile and any required current safety consent. Recovery cannot recreate deleted
+results, and expandable before/after diagnostics. Undo acts in the profile
+each change was recorded in and asks for any required current safety consent.
+Changes that older versions of Cana made in another profile are labelled with
+that profile's user ID; Undo and the restore script still act in that profile. Recovery cannot recreate deleted
 app data or an APK that Android has completely removed.
 
 **Export restore script** includes archived recovery records. Review the exported
 commands before running them from a computer. Operational history is excluded
-from Android backup; presets, settings, and saved views
+from Android backup; presets and settings
 remain portable. Old or restored operational data requires review.
 
-## Filters and collections
+## Filters
 
-The filter sheet separates sort order, app state, risk, and category. Save a named
-view, optionally for one profile, and optionally include a collection of package
-names.
+The filter sheet separates sort order, app state, risk, and category.
 
 ## Older privacy records
 
@@ -65,7 +66,7 @@ change them in Android settings; a network block ends when the device restarts.
 
 ## Profile restrictions
 
-Android administrator policies can prohibit debugging or app removal. Cana shows
-these restrictions in the profile picker and preserves Android's failure details
-in diagnostics. Package removal targets the selected profile; removing a system
-app update changes a shared APK and can affect other profiles.
+Android administrator policies can prohibit debugging or app removal. Cana
+preserves Android's failure details in diagnostics. Package removal targets the
+profile Cana is installed in; removing a system app update changes a shared APK
+and can affect other profiles.

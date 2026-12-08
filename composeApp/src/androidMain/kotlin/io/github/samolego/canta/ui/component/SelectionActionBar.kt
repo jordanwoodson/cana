@@ -32,10 +32,6 @@ import io.github.samolego.canta.ops.SelectionSummary
 import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PackageAction
-import io.github.samolego.canta.ui.menu.profileName
-
-@Composable
-fun profileLabel(model: AppListViewModel): String = profileName(model.selectedUserId)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

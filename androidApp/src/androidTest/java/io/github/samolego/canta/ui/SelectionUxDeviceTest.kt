@@ -9,7 +9,6 @@ import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PackageAction
 import io.github.samolego.canta.util.apps.Filter
-import io.github.samolego.canta.util.apps.UserProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -27,10 +26,10 @@ class SelectionUxDeviceTest {
         withContext(Dispatchers.Main) {
             val model = AppListViewModel { _, _ -> JSONObject() }
             assertFalse(model.usageAvailable)
-            // A previously supported filter must normalize when profile access changes.
+            // A saved usage filter must normalize when the reload finds no usage access.
             model.activeFilterIds = setOf(Filter.unused.id, "category_carrier")
-            model.selectUser(UserProfile(model.selectedUserId + 10, "Other profile", UserProfile.Kind.WORK),
-                context.packageManager, context)
+            model.loadInstalled(context.packageManager, context)
+            org.junit.Assume.assumeFalse("Usage access is granted on this device", model.usageAvailable)
             assertEquals(setOf("category_carrier"), model.activeFilterIds)
         }
     }
@@ -56,7 +55,7 @@ class SelectionUxDeviceTest {
         compose.runOnIdle {
             assertEquals(PackageAction.UNINSTALL, model.pendingAction!!.action)
             assertEquals(listOf("example.unavailable"), model.pendingAction!!.requestedPackages)
-            assertEquals(model.selectedUserId, model.pendingAction!!.userId)
+            assertEquals(model.userId, model.pendingAction!!.userId)
             assertTrue(model.pendingAction!!.apps.isEmpty())
         }
     }

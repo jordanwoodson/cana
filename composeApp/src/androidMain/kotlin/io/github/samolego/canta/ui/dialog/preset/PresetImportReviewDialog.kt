@@ -1,7 +1,6 @@
 package io.github.samolego.canta.ui.dialog.preset
 
 import io.github.samolego.canta.generated.resources.*
-import io.github.samolego.canta.ui.menu.profileName
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,8 +52,6 @@ fun PresetImportReviewDialog(
                 review.diff.removedRemovals.forEach { Text(stringResource(Res.string.preset_import_removed_removal, it)) }
                 if (review.diff.addedRemovals.isEmpty() && review.diff.removedRemovals.isEmpty())
                     Text(stringResource(Res.string.preset_import_no_action_changes))
-                if (review.diff.profileKindChanged) Text(stringResource(Res.string.preset_import_profile_change,
-                    profileKindLabel(review.previous?.profileKind), profileKindLabel(review.preset.profileKind)))
                 if (review.diff.removedRemovals.isNotEmpty())
                     Text(stringResource(Res.string.preset_import_removal_explanation), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
@@ -78,19 +75,15 @@ fun PresetImportReviewDialog(
 
 @Composable
 fun PresetActionsContent(preset: io.github.samolego.canta.data.preset.CantaPresetData) {
-    preset.profileKind?.let { Text(stringResource(Res.string.preset_profile_hint, profileKindLabel(it))) }
     preset.apps.sorted().forEach { Text(stringResource(Res.string.preset_remove_entry, it)) }
     if (preset.apps.isEmpty()) Text(stringResource(Res.string.preset_import_empty))
 }
 
-/** Shared read-only availability/mismatch section for import and apply preflight. */
+/** Shared read-only availability section for import and apply preflight. */
 @Composable
 fun PresetProfilePreviewContent(profiles: List<PresetProfilePreview>) {
     profiles.forEach { profile ->
         HorizontalDivider()
-        Text(profileName(profile.userId), style = MaterialTheme.typography.titleSmall)
-        if (profile.profileMismatch) Text(stringResource(Res.string.preset_profile_mismatch), color = MaterialTheme.colorScheme.error)
-        if (profile.profileKindUnknown) Text(stringResource(Res.string.preset_import_profile_unknown))
         if (!profile.inventoryAvailable) Text(stringResource(Res.string.preset_import_inventory_unavailable))
         else {
             profile.missingPackages.forEach { Text(stringResource(Res.string.preset_import_missing, it)) }
@@ -98,16 +91,4 @@ fun PresetProfilePreviewContent(profiles: List<PresetProfilePreview>) {
             if (profile.missingPackages.isEmpty() && profile.alreadyRemovedPackages.isEmpty()) Text(stringResource(Res.string.preset_import_inventory_checked))
         }
     }
-}
-
-@Composable
-private fun profileKindLabel(kind: String?): String = when (kind) {
-    null -> stringResource(Res.string.preset_import_no_profile)
-    "PERSONAL" -> stringResource(Res.string.profile_personal)
-    "WORK" -> stringResource(Res.string.profile_work)
-    "CLONE" -> stringResource(Res.string.profile_clone)
-    "PRIVATE" -> stringResource(Res.string.profile_private)
-    "USER" -> stringResource(Res.string.profile_user)
-    "OTHER" -> stringResource(Res.string.profile_other)
-    else -> kind
 }

@@ -2,8 +2,6 @@ package io.github.samolego.canta.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import io.github.samolego.canta.util.apps.UserProfile
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,27 +18,18 @@ class CanaColorsTest {
         }
     }
 
-    @Test fun workTintDiffersFromPersonalAndOtherKindsUseSecondaryTint() {
-        val palette = CanaColors.dracula()
-        assertEquals(palette.personalTint, palette.profileTint(UserProfile.Kind.PERSONAL))
-        assertEquals(palette.workTint, palette.profileTint(UserProfile.Kind.WORK))
-        assertEquals(palette.otherTint, palette.profileTint(UserProfile.Kind.PRIVATE))
-        assertEquals(palette.otherTint, palette.profileTint(UserProfile.Kind.CLONE))
-        assertTrue(palette.personalTint != palette.workTint)
-    }
-
     @Test fun materialTextRolesRemainReadableOnDraculaSurfaces() {
         with(DraculaColorScheme) {
             listOf(
                 "Primary button" to (primary to onPrimary),
                 "Secondary button" to (secondary to onSecondary),
                 "Tertiary button" to (tertiary to onTertiary),
-                "Personal profile" to (primaryContainer to onPrimaryContainer),
-                "Other profile" to (secondaryContainer to onSecondaryContainer),
-                "Work profile" to (tertiaryContainer to onTertiaryContainer),
-                "Personal profile search label" to (primaryContainer to primary),
-                "Other profile search label" to (secondaryContainer to primary),
-                "Work profile search label" to (tertiaryContainer to primary),
+                "Header" to (primaryContainer to onPrimaryContainer),
+                "Secondary container" to (secondaryContainer to onSecondaryContainer),
+                "Tertiary container" to (tertiaryContainer to onTertiaryContainer),
+                "Header search label" to (primaryContainer to primary),
+                "Secondary container label" to (secondaryContainer to primary),
+                "Tertiary container label" to (tertiaryContainer to primary),
                 "Page" to (background to onBackground),
                 "Surface" to (surface to onSurface),
                 "Secondary text" to (surfaceVariant to onSurfaceVariant),

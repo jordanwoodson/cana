@@ -68,7 +68,6 @@
     <string name="inventory_empty_removed">No removed apps in this profile.</string>
     <string name="inventory_no_matches">No apps match this view.</string>
     <string name="inventory_unavailable">Apps could not be refreshed. Check the connection and profile access, then retry.</string>
-    <string name="inventory_disconnected">Shizuku is disconnected. Connect it to manage this profile.</string>
     <string name="inventory_refreshing">Refreshing recommendations…</string>
     <string name="search_action">Search</string>
     <string name="clear_search_action">Clear search</string>

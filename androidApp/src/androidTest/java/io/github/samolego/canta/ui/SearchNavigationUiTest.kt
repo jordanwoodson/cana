@@ -25,7 +25,7 @@ class SearchNavigationUiTest {
     private fun showToolbar(model: AppListViewModel) {
         compose.setContent {
             CantaTheme {
-                CantaTopBar({}, model, AppsType.INSTALLED, false, {}, {}, {},
+                CantaTopBar({}, model, AppsType.INSTALLED,
                     MaterialTheme.colorScheme.primaryContainer, TopAppBarDefaults.enterAlwaysScrollBehavior())
             }
         }

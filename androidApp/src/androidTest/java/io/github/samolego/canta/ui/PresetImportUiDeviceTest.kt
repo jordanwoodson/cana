@@ -38,10 +38,9 @@ class PresetImportUiDeviceTest {
             val store = CantaPresetStore(testStore(PresetsSerializer, produceFile = { file }))
             val original = CantaPresetData("Original", "", 1, setOf("old.app"), uuid = "same-id")
             assertTrue(store.savePreset(original))
-            val imported = original.copy(name = "Reviewed", apps = setOf("new.app", "absent.app"),
-                profileKind = "WORK")
+            val imported = original.copy(name = "Reviewed", apps = setOf("new.app", "absent.app"))
             val review = PresetPreview.reviewImport(imported, listOf(original), listOf(
-                PresetProfileInventory(0, "Personal", "PERSONAL", setOf("new.app"))))
+                PresetProfileInventory(0, setOf("new.app"))))
             var visible by mutableStateOf<PresetImportReview?>(review)
             compose.setContent { CantaTheme {
                 visible?.let { current -> PresetImportReviewDialog(current, false, false, null,
@@ -50,7 +49,6 @@ class PresetImportUiDeviceTest {
             } }
             compose.onNodeWithText(str(Res.string.preset_import_added_removal, "new.app")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.preset_import_removed_removal, "old.app")).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText(str(Res.string.preset_profile_mismatch)).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.preset_import_missing, "absent.app")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.cancel)).performClick()
             assertEquals(original, store.presetsFlow.first().single())

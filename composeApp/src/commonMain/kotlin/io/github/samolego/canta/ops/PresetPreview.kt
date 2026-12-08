@@ -6,19 +6,13 @@ import java.util.UUID
 /** Null package sets mean that inventory could not be read, never an empty profile. */
 data class PresetProfileInventory(
     val userId: Int,
-    val name: String?,
-    val kind: String?,
     val installedPackages: Set<String>? = null,
     val knownPackages: Set<String>? = installedPackages,
 )
 
 data class PresetProfilePreview(
     val userId: Int,
-    val name: String?,
-    val kind: String?,
     val inventoryAvailable: Boolean,
-    val profileMismatch: Boolean,
-    val profileKindUnknown: Boolean,
     val missingPackages: Set<String>,
     val alreadyRemovedPackages: Set<String>,
 )
@@ -26,7 +20,6 @@ data class PresetProfilePreview(
 data class PresetDiff(
     val addedRemovals: Set<String>,
     val removedRemovals: Set<String>,
-    val profileKindChanged: Boolean,
 )
 
 /** The same immutable snapshot is rendered during review and passed to the atomic save. */
@@ -44,7 +37,6 @@ object PresetPreview {
         val diff = PresetDiff(
             addedRemovals = (incoming.apps - previous?.apps.orEmpty()).toSortedSet(),
             removedRemovals = (previous?.apps.orEmpty() - incoming.apps).toSortedSet(),
-            profileKindChanged = previous != null && previous.profileKind != incoming.profileKind,
         )
         return PresetImportReview(incoming, previous, diff, forProfiles(incoming, inventories))
     }
@@ -56,10 +48,8 @@ object PresetPreview {
             val known = inventory.knownPackages
             val available = installed != null && known != null
             PresetProfilePreview(
-                userId = inventory.userId, name = inventory.name, kind = inventory.kind,
+                userId = inventory.userId,
                 inventoryAvailable = available,
-                profileMismatch = preset.profileKind != null && inventory.kind != null && preset.profileKind != inventory.kind,
-                profileKindUnknown = preset.profileKind != null && inventory.kind == null,
                 missingPackages = if (available) (preset.apps - known).toSortedSet() else emptySet(),
                 alreadyRemovedPackages = if (available) (preset.apps.intersect(known) - installed).toSortedSet() else emptySet(),
             )

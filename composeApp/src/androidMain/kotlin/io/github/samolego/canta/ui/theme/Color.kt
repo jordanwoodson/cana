@@ -15,7 +15,7 @@ val DraculaOrange = Color(0xFFFFB86C)
 val DraculaYellow = Color(0xFFF1FA8C)
 val DraculaRed = Color(0xFFFF5555)
 
-// Dark containers retain each profile's identity without turning the page into an accent fill.
+// Dark containers: the header and the container roles, without turning the page into an accent fill.
 val DraculaPersonalContainer = Color(0xFF3B344C)
 val DraculaWorkContainer = Color(0xFF2D3D47)
 val DraculaOtherContainer = Color(0xFF463247)

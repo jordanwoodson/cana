@@ -36,12 +36,12 @@ object PresetJson {
         put("version", preset.version)
         put("apps", JsonArray(preset.apps.map(::JsonPrimitive)))
         if (preset.uuid.isNotBlank()) put("uuid", preset.uuid)
-        preset.profileKind?.let { put("profileKind", it) }
     })
 
     /**
      * Reads a preset; throws [IllegalArgumentException] (or a JSON error) when it isn't a valid one.
-     * The privacy `lockdown` list that older Cana files carry is ignored: Cana no longer applies it.
+     * The privacy `lockdown` list and the `profileKind` that older Cana files carry are ignored:
+     * Cana no longer applies them.
      */
     fun decode(value: String): CantaPresetData {
         require(value.length <= 2_000_000)
@@ -65,8 +65,6 @@ object PresetJson {
             uuid = json.string("uuid")?.takeIf { it.isNotBlank() }
                 ?.also { require(it.length <= 128 && Regex("[A-Za-z0-9_-]+").matches(it)) }
                 ?: generateUuid(),
-            profileKind = json.string("profileKind")?.takeIf { it.isNotBlank() }
-                ?.also { require(it.length <= 64 && Regex("[A-Z_]+").matches(it)) },
         )
     }
 

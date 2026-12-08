@@ -8,7 +8,6 @@ import io.github.samolego.canta.data.HistoryStore
 import io.github.samolego.canta.data.FileHistoryArchive
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.BloatListRepository
-import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -50,7 +49,6 @@ class CanaServices private constructor(context: Context) {
     val presetStore = CantaPresetStore(presetData)
     val uiMessages = UiMessages()
     val batchStore = BatchStore(batchData)
-    val profiles = ProfileDirectory()
     val bloatList = BloatListRepository(appContext, settings)
     val inventory = InventoryRepository(appContext, scope, bloatList)
     val shell = ShellRunner(appContext)
@@ -74,7 +72,6 @@ class CanaServices private constructor(context: Context) {
     val undo = UndoCoordinator(history, packageOps, batches)
 
     init {
-        scope.launch { if (ShizukuPermission.isCantaAuthorized()) profiles.refresh() }
         io.github.samolego.canta.util.PackageInstallerResult.onLateCompletion = { ensureGrants() }
         scope.launch {
             try { history.bindInstallation(installationId) }
@@ -97,12 +94,10 @@ class CanaServices private constructor(context: Context) {
         }
         Shizuku.addBinderReceivedListenerSticky {
             ensureGrants()
-            scope.launch { if (ShizukuPermission.isCantaAuthorized()) profiles.refresh() }
         }
         Shizuku.addRequestPermissionResultListener { _, result ->
             if (result == PackageManager.PERMISSION_GRANTED) {
                 ensureGrants()
-                scope.launch { profiles.refresh() }
             }
         }
     }

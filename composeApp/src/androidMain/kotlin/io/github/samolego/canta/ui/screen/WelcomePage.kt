@@ -4,7 +4,6 @@ import io.github.samolego.canta.generated.resources.*
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,22 +25,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.SHIZUKU_PACKAGE_NAME
-import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ui.adaptive.FoldSplit
 import io.github.samolego.canta.ui.adaptive.LocalPaneLayout
 import io.github.samolego.canta.ui.dialog.ShizukuRequirementContent
 import io.github.samolego.canta.ui.component.CanaBrandLockup
-import io.github.samolego.canta.ui.menu.displayName
-import io.github.samolego.canta.ui.menu.icon
-import io.github.samolego.canta.ui.viewmodel.AppListViewModel
-import io.github.samolego.canta.util.apps.UserProfile
 import io.github.samolego.canta.util.shizuku.AuthorizationState
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinished: suspend () -> Unit) {
+fun WelcomePage(onExit: () -> Unit, onFinished: suspend () -> Unit) {
     val context = LocalContext.current
     val saveFailed = stringResource(Res.string.welcome_save_failed)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -49,8 +43,6 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
     val authorization by ShizukuPermission.state.collectAsStateWithLifecycle()
     var step by rememberSaveable { mutableIntStateOf(1) }
     var acknowledged by rememberSaveable { mutableStateOf(false) }
-    var profiles by remember { mutableStateOf<List<UserProfile>>(emptyList()) }
-    var selectedUserId by rememberSaveable { mutableIntStateOf(UserProfile.currentUserId) }
     var status by remember { mutableStateOf(ShizukuPermission.checkShizukuActive(context.packageManager)) }
     var usbDebugging by remember { mutableStateOf(false) }
     var launchFailed by remember { mutableStateOf(false) }
@@ -82,13 +74,6 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
         scope.launch { try { complete() } finally { busy = false } }
     }
 
-    LaunchedEffect(step, authorization) {
-        if (step == 3 && authorization == AuthorizationState.GRANTED && profiles.isEmpty()) {
-            if (runCatching { CanaServices.getInstance().profiles.refresh() }.getOrDefault(false))
-                profiles = CanaServices.getInstance().profiles.profiles.value
-        }
-    }
-
     fun previousStep() {
         if (!busy && step > 1) {
             step--
@@ -113,12 +98,8 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(when (step) {
-                1 -> Res.string.welcome_step_one
-                2 -> Res.string.welcome_step_two
-                else -> Res.string.welcome_step_three
-            }), style = MaterialTheme.typography.headlineSmall)
+            LinearProgressIndicator(progress = { step / 2f }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(if (step == 1) Res.string.welcome_step_one else Res.string.welcome_step_two), style = MaterialTheme.typography.headlineSmall)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stepScroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (step) {
@@ -136,7 +117,7 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
                             Text(stringResource(Res.string.welcome_acknowledge), Modifier.padding(start = 8.dp))
                         }
                     }
-                    2 -> ShizukuRequirementContent(
+                    else -> ShizukuRequirementContent(
                         authorization = authorization, status = status, usbDebugging = usbDebugging,
                         launchFailed = launchFailed, inline = true,
                         onAuthorize = { launchFailed = false; ShizukuPermission.requestShizukuPermission() },
@@ -145,19 +126,6 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
                         onOpenDeveloperSettings = { launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) },
                         onClose = {},
                     )
-                    else -> {
-                        Text(stringResource(Res.string.welcome_profile_description))
-                        profiles.forEach { profile ->
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(selected = selectedUserId == profile.id, role = Role.RadioButton) { selectedUserId = profile.id }
-                                .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = selectedUserId == profile.id, onClick = null)
-                                Icon(profile.icon(), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                                Text(profile.displayName())
-                            }
-                        }
-                    }
                 }
             }
             FlowRow(Modifier.fillMaxWidth(),
@@ -168,31 +136,12 @@ fun WelcomePage(appListViewModel: AppListViewModel, onExit: () -> Unit, onFinish
                         TextButton(onClick = onExit) { Text(stringResource(Res.string.welcome_exit)) }
                         Button(enabled = acknowledged, onClick = { step = 2 }) { Text(stringResource(Res.string.welcome_continue)) }
                     }
-                    2 -> {
+                    else -> {
                         TextButton(enabled = !busy, onClick = ::finish) { Text(stringResource(Res.string.welcome_skip)) }
-                        Button(enabled = !busy && authorization == AuthorizationState.GRANTED, onClick = {
-                            busy = true
-                            scope.launch {
-                                try {
-                                    if (runCatching { CanaServices.getInstance().profiles.refresh() }.getOrDefault(false)) {
-                                        profiles = CanaServices.getInstance().profiles.profiles.value
-                                    }
-                                    if (profiles.size > 1) step = 3 else complete()
-                                } finally { busy = false }
-                            }
-                        }) { Text(stringResource(Res.string.welcome_continue)) }
-                    }
-                    else -> Button(enabled = !busy, onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                profiles.firstOrNull { it.id == selectedUserId }?.let { profile ->
-                                    appListViewModel.selectUser(profile, context.packageManager, context)
-                                }
-                                complete()
-                            } finally { busy = false }
+                        Button(enabled = !busy && authorization == AuthorizationState.GRANTED, onClick = ::finish) {
+                            Text(stringResource(Res.string.welcome_continue))
                         }
-                    }) { Text(stringResource(Res.string.welcome_continue)) }
+                    }
                 }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

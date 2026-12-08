@@ -53,7 +53,10 @@ data class CantaPresetProto(
     @ProtoNumber(6) val uuid: String = "",
     /** Reserved: privacy lockdown was removed. Older presets still carry it; Cana ignores it and never writes it. */
     @ProtoNumber(7) val lockdown: List<PresetLockdownProto> = emptyList(),
-    /** proto3 `optional`: null when the preset applies to any kind of profile. */
+    /**
+     * proto3 `optional`: the kind of profile older Cana versions made the preset for. No longer
+     * read or written; kept so stored presets that carry it still decode.
+     */
     @ProtoNumber(8) val profileKind: String? = null,
 )
 

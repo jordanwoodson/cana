@@ -1,18 +1,18 @@
 ---
 title: Cana - Features
-description: App and profile management with reviewed changes and recovery history.
+description: App management with reviewed changes and recovery history.
 ---
 # Features
 
-Cana is a native Android 9+ app manager powered by Shizuku. It supports personal, work, clone, private-space, and secondary-user profiles when Android permits access. Profile administrator restrictions still apply.
+Cana is a native Android 9+ app manager powered by Shizuku. It manages the Android profile it is installed in: install it inside a work profile or a secondary user to manage that profile. Profile administrator restrictions still apply.
 
 ## Find and inspect apps
 
-Installed and Removed tabs identify the current view. The active profile stays visible while searching. Filters are grouped by app state, removal risk, and category, with removable active-filter chips. Named views save filters and optional package collections; a view can be limited to one profile.
+Installed and Removed tabs identify the current view. Filters are grouped by app state, removal risk, and category, with removable active-filter chips.
 
 Selected apps stay selected when you change the view. The selection bar reports both the total and how many are hidden, and lets you review or clear the whole selection.
 
-Each app has a details page. It names the list that supplied a recommendation when the list declares a `source`. Android Settings opens for the selected profile when supported.
+Each app has a details page. It names the list that supplied a recommendation when the list declares a `source`. It also opens the app's page in Android Settings.
 
 ## Folded and unfolded
 
@@ -22,15 +22,15 @@ Folding or unfolding keeps the open page, the list's tab and its scroll position
 
 ## Review and apply changes
 
-Cana supports uninstall, reinstall, disable/enable, retained-data removal, and supported update cleanup. An app that is already suspended can be unsuspended. A preflight review lists the exact packages and profile, exclusions, warnings, and recovery limits. Removing updates can affect the shared app version across profiles.
+Cana supports uninstall, reinstall, disable/enable, retained-data removal, and supported update cleanup. An app that is already suspended can be unsuspended. A preflight review lists the exact packages, exclusions, warnings, and recovery limits. Removing updates can affect the shared app version across profiles.
 
 Batches keep their progress outside the initiating screen. Stop lets the current operation finish and leaves later items unstarted. If Cana's process ends, unfinished items are shown in History for review and are not automatically replayed.
 
-History groups operations by batch and retains recovery information. Uncertain outcomes remain eligible for investigation; they are not presented as verified success. Reinstalling an app cannot recreate deleted data or an old APK payload.
+History groups operations by batch and retains recovery information. Changes that older versions of Cana made in another profile stay listed with that profile's user ID, and Undo and the restore script act in that profile. Uncertain outcomes remain eligible for investigation; they are not presented as verified success. Reinstalling an app cannot recreate deleted data or an old APK payload.
 
 ## Presets
 
-Presets hold package removals. Import review shows new or updated preset identity, action differences, profile mismatches, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the selected profiles before any actions run. Missing entries remain visible rather than being silently removed from the preset.
+Presets hold package removals. Import review shows new or updated preset identity, action differences, and missing packages before saving. Cancel leaves the saved preset unchanged. Apply review checks the installed apps before any actions run. Presets saved for one profile by older versions of Cana load and apply like any other preset. Missing entries remain visible rather than being silently removed from the preset.
 
 ## Recommendations and accessibility
 
