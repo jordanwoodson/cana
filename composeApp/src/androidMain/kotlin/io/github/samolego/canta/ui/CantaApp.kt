@@ -205,12 +205,6 @@ fun CantaApp(
         page(Screen.Privacy.route) {
             io.github.samolego.canta.ui.screen.PrivacyDashboardPage { navController.navigateUp() }
         }
-        page(Screen.Comparison.route) {
-            io.github.samolego.canta.ui.screen.ProfileComparisonPage(
-                onNavigateBack = { navController.navigateUp() },
-                onOpenApp = { pkg, user -> navController.navigate(Screen.AppDetail.path(pkg, user)) },
-            )
-        }
         composable(Screen.Main.route) {
             if (panes.twoPane) io.github.samolego.canta.ui.screen.ListCompanionPane(
                 appListViewModel, AppsType.entries[listState.pager.currentPage])

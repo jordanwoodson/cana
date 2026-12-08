@@ -71,9 +71,6 @@ import java.util.concurrent.TimeUnit
  * This deliberately does not replace connected operation/device tests.
  * Optional instrumentation argument startAt=details, secondary, or dialogs resumes a partial sweep;
  * omit it for complete coverage. Screenshots from a resumed run cover only that suffix.
- * captureComparison=false skips the comparison screen's real package-inventory refresh.
- * inventoryTimeoutMillis can allow a slower real package scan on software-only emulators;
- * it does not change UI, focus, animation, or keyboard assertion timeouts.
  */
 @SdkSuppress(minSdkVersion = 30)
 class UiReleaseSweepDeviceTest {
@@ -90,9 +87,6 @@ class UiReleaseSweepDeviceTest {
     @Test fun captureNonMutatingReleaseSweep() = runBlocking {
         check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "Use an emulator for fixture screenshots" }
         val startAt = InstrumentationRegistry.getArguments().getString("startAt", "main")
-        val captureComparison = InstrumentationRegistry.getArguments().getString("captureComparison", "true").toBooleanStrict()
-        val inventoryTimeoutMillis = InstrumentationRegistry.getArguments()
-            .getString("inventoryTimeoutMillis", "90000").toLong().also { require(it > 0) }
         require(startAt in setOf("main", "details", "secondary", "dialogs")) {
             "startAt must be main, details, secondary, or dialogs"
         }
@@ -230,20 +224,6 @@ class UiReleaseSweepDeviceTest {
                 openPage(Res.string.privacy_dashboard)
                 capture("18-privacy-dashboard")
                 description(Res.string.back).performClick()
-                // Comparison refreshes the real package inventory; keep it last in the main-app run.
-                if (captureComparison) {
-                    openPage(Res.string.comparison_title)
-                    compose.waitUntil(inventoryTimeoutMillis) {
-                        compose.onAllNodesWithText(str(Res.string.comparison_loading)).fetchSemanticsNodes().isEmpty() &&
-                            compose.onAllNodes(hasContentDescription(str(Res.string.comparison_refresh)) and isEnabled())
-                                .fetchSemanticsNodes().size == 1
-                    }
-                    text(Res.string.comparison_loading).assertDoesNotExist()
-                    description(Res.string.comparison_refresh).assertIsDisplayed().assertIsEnabled()
-                    capture("19-comparison")
-                    description(Res.string.back).performClick()
-                }
-
             }
 
             switchHost(Host.IMPORT)

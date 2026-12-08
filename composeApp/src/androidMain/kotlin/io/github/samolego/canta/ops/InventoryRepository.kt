@@ -35,7 +35,7 @@ class InventoryRepository(
     private val invalidations = mutableMapOf<Int, Job>()
     fun state(userId: Int): InventoryState = states[userId] ?: InventoryState()
 
-    /** Fresh package state for previews/comparison, without waiting on recommendation downloads. */
+    /** Fresh package state for previews, without waiting on recommendation downloads. */
     suspend fun snapshot(userId: Int): InventoryState {
         refresh(userId, refreshMetadata = false)
         return withContext(Dispatchers.Main.immediate) { state(userId) }

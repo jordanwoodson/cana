@@ -3,7 +3,6 @@ package io.github.samolego.canta.ui.menu
 import io.github.samolego.canta.generated.resources.*
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
@@ -45,9 +44,6 @@ fun MoreOptionsMenu(
         DropdownMenuItem(text = { Text(stringResource(Res.string.privacy_dashboard)) },
             leadingIcon = { Icon(Icons.Default.Shield, contentDescription = null) },
             onClick = { navigateToPage(Screen.Privacy.route); onDismiss() })
-        DropdownMenuItem(text = { Text(stringResource(Res.string.comparison_title)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null) },
-            onClick = { navigateToPage(Screen.Comparison.route); onDismiss() })
         HorizontalDivider()
         DropdownMenuItem(text = { Text(stringResource(Res.string.tracker_scan_all)) },
             leadingIcon = { Icon(Icons.Default.TrackChanges, contentDescription = null) },
