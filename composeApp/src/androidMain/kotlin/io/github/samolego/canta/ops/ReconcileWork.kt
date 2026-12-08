@@ -5,7 +5,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
-/** Android can run the immediate and delayed reconciliation jobs at the same time. */
+/** Tracks each running reconciliation job by id: Android can stop and restart one, and the delayed job that
+ * older releases scheduled can still run once beside it after an update. */
 internal class ReconcileWork(private val scope: CoroutineScope) {
     // Accessed on the service's Main dispatcher, including completion callbacks.
     private val jobs = mutableMapOf<Int, Job>()

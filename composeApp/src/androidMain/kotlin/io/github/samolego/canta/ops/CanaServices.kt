@@ -133,7 +133,8 @@ class CanaServices private constructor(context: Context) {
         catch (e: Exception) { LogUtils.e("CanaServices", "Could not reconcile grants and pending operations", e) }
     }
 
-    fun onSystemEvent() { ensureGrants() }
+    /** Each time Cana opens. Cana does not start at boot: the next start (or Shizuku's binder) does this. */
+    fun onAppStart() { ensureGrants() }
 
     companion object {
         @Volatile private var instance: CanaServices? = null

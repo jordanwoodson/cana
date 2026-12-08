@@ -22,7 +22,7 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        CanaServices.getInstance().onSystemEvent()
+        CanaServices.getInstance().onAppStart()
         setContent {
             CantaTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

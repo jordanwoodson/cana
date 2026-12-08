@@ -22,7 +22,6 @@ These downloads contact GitHub or the source URL you configure. The destination 
 - Shizuku grants elevated access for supported package, profile, and system operations. Android and administrator restrictions still apply.
 - Internet and network-state access support data downloads and update preferences.
 - Optional usage access supports last-used sorting/filtering.
-- Boot/package events schedule checks for unfinished operations.
 - Optional device authentication is handled by Android. Cana does not receive biometric templates or device credentials.
 
 ## Export and sharing
