@@ -21,7 +21,6 @@ import io.github.samolego.canta.util.apps.Filter
 import io.github.samolego.canta.util.apps.UserProfile
 import kotlinx.coroutines.launch
 import io.github.samolego.canta.ops.BatchItem
-import io.github.samolego.canta.ops.ActionChoices
 import java.util.Locale
 import org.json.JSONObject
 
@@ -81,11 +80,6 @@ class AppListViewModel(
                 PackageAction.UNSUSPEND -> packageOps.unsuspend(pkg, item.userId, batchId)
             }.also { if (it.success && !it.skipped && item.userId == userId) selectedApps.remove(pkg) }
         }
-    }
-
-    val defaultAction: PackageAction get() {
-        val selected = apps.filter { it.packageName in selectedApps }
-        return ActionChoices.forSelection(selected, selected.isNotEmpty() && selected.all { it.isUninstalled }).primary
     }
 
     private var customInventory: io.github.samolego.canta.ops.InventoryRepository? = null

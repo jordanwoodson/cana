@@ -39,12 +39,11 @@ class CanaServices private constructor(context: Context) {
     private fun <T> store(name: String, serializer: StoreSerializer<T>) = DurableStore(storage(name), serializer)
 
     // One store per file, as DataStore required. The device tests seed and restore these.
-    val presetData = presetsStore(storage("presets.pb"))
     val batchData = store("operation_batches.pb", BatchSerializer)
     val historyData = store("operation_history.pb", HistorySerializer)
 
     val settings = CantaSettings(settingsStore(storage("app_settings.pb")))
-    val presetStore = CantaPresetStore(presetData)
+    val presetStore = CantaPresetStore(presetsStore(storage("presets.pb")))
     val uiMessages = UiMessages()
     val batchStore = BatchStore(batchData)
     val bloatList = BloatListRepository(appContext, settings)

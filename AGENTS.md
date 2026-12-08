@@ -30,12 +30,13 @@ Android app only: upstream's desktop and web apps and their adb helper are not p
   `./gradlew :composeApp:testAndroidHostTest :composeApp:verifyRoborazziAndroidHostTest :packages:testAndroidHostTest :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest`
   (the screenshot comparison included, see Screenshots) and prints only the result; the full log is
   in the file it names. `scripts/verify <gradle args>` runs other tasks the same way.
-- Device tests are in `androidApp/src/androidTest`. Pull requests run `EmulatorRegressionSuite`
-  (no Shizuku needed); releases first run `scripts/check-work-profile.sh`
-  (`profile-regressions.yml`), which sets up Shizuku and work profile 10 on an emulator. Most other
-  device tests need that same setup and run as the work user, as the script does. Gradle passes only
-  the first class of a comma-separated `class` argument: run one class or a suite, or use
-  `adb shell am instrument -e class a,b ...`.
+- Device tests are in `androidApp/src/androidTest`. Pull requests run the eight classes in
+  `EmulatorRegressionSuite` on API 35 without Shizuku. Releases run `scripts/check-work-profile.sh`
+  through `profile-regressions.yml`. It sets up Shizuku and a managed profile and runs
+  `WorkProfileAuthorizationTest` and `FoundationDeviceTest#userAppRemovalIsScopedToPersonalAndWorkProfiles`
+  as the work user on APIs 28, 29, 30 and 36. API 36 also runs
+  `FoundationDeviceTest#changedKeyboardRequiresNewApprovalBeforeMutation`, `SafetyDeviceTest` and
+  `ActionCapabilityDeviceTest`. The remaining methods in `FoundationDeviceTest` are outside the gate.
 - A release run's `profile (29)` job used to end with "Process crashed" on the first attempt of 4 of
   the 6 release runs from 2026-11-25 to 2026-12-05. Two causes on the Android 10 image, both in the
   check and not in the app, fixed in `scripts/check-work-profile.sh` on 2026-12-05 (five passes in a
