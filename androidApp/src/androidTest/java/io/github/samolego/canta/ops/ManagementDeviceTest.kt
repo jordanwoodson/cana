@@ -5,9 +5,6 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.samolego.canta.data.preset.CantaPresetStore
-import io.github.samolego.canta.data.preset.CantaPresetData
-import io.github.samolego.canta.data.preset.LockdownSettings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,22 +38,6 @@ class ManagementDeviceTest {
         assertEquals(peer, services.privacy.snapshot(pkg, 0, PrivacyAction.METERED).toString())
         assertTrue(services.packageOps.getPackageInfo(pkg, 10)!!.applicationInfo!!.enabled)
         assertEquals(2, services.undo.undo(captured).skippedCount)
-
-        val store = CanaServices.getInstance().presetStore
-        val preset = CantaPresetData("All profile test", "", System.currentTimeMillis(), emptySet(), uuid = UUID.randomUUID().toString(),
-            lockdown = listOf(LockdownSettings(pkg, denyMetered = true)), profileKind = "WORK")
-        assertTrue(store.savePreset(preset))
-        try {
-            val saved = store.presetsFlow.first().single { it.uuid == preset.uuid }
-            assertEquals("WORK", saved.profileKind)
-            val applied = services.presets.apply(saved, listOf(0, 10), emptyMap())
-            assertEquals(applied.toString(), 2, applied.successCount)
-            assertEquals(0, applied.failureCount)
-            for (user in listOf(0, 10)) assertEquals(1, services.privacy.snapshot(pkg, user, PrivacyAction.METERED).getInt("meteredPolicy") and 1)
-            val records = services.history.records.first().filter { it.batchId == applied.batchId }.asReversed()
-            assertEquals(0, services.undo.undo(records).failureCount)
-            assertEquals(peer, services.privacy.snapshot(pkg, 0, PrivacyAction.METERED).toString())
-        } finally { store.deletePreset(preset) }
     }
     @Test fun fingerprintChangeFindsRealReturnedWorkAppAndPostsNotification() = runBlocking {
         val originalState = services.management.state.first()

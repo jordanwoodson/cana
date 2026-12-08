@@ -95,7 +95,6 @@
     <string name="undo_unsupported">This action needs a different recovery method. See its history details or export a recovery script.</string>
     <string name="privacy">Privacy and data</string>
     <string name="privacy_connect">Connect Shizuku</string>
-    <string name="preset_capture_privacy">Include current Cana privacy restrictions for this profile</string>
     <string name="preset_remove_entry">Uninstall: %1$s</string>
     <string name="privacy_permissions">Runtime permissions</string>
     <string name="privacy_background">Background activity</string>

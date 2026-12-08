@@ -24,7 +24,6 @@ import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PackageAction
 import io.github.samolego.canta.ui.viewmodel.PackageActionRequest
 import io.github.samolego.canta.data.preset.CantaPresetData
-import io.github.samolego.canta.data.preset.LockdownSettings
 import io.github.samolego.canta.util.shizuku.ShizukuUserUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -107,7 +106,7 @@ class ManagementUiDeviceTest {
     @Test fun allProfileApplyRequiresProfileHintConfirmation() = runBlocking {
         ready()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val preset = CantaPresetData("Both profiles", "", 1, emptySet(), lockdown = listOf(LockdownSettings(pkg, denyMetered = true)), profileKind = "WORK")
+        val preset = CantaPresetData("Both profiles", "", 1, setOf(pkg), profileKind = "WORK")
         compose.setContent { CantaTheme { PresetApplyDialog(preset, 10, {}) } }
         compose.waitUntil(60_000) { compose.onAllNodesWithText("Apply to all profiles").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(str(Res.string.preset_all_profiles)).performScrollTo().performClick()

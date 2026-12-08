@@ -18,7 +18,6 @@ import io.github.samolego.canta.ops.PresetProfileInventory
 import io.github.samolego.canta.ui.dialog.preset.PresetImportReviewDialog
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.data.preset.CantaPresetData
-import io.github.samolego.canta.data.preset.LockdownSettings
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -27,7 +26,7 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 
-/** Storage fixtures only: these tests never call privileged package or privacy operations. */
+/** Storage fixtures only: these tests never call privileged package operations. */
 class PresetImportUiDeviceTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -39,8 +38,8 @@ class PresetImportUiDeviceTest {
             val store = CantaPresetStore(testStore(PresetsSerializer, produceFile = { file }))
             val original = CantaPresetData("Original", "", 1, setOf("old.app"), uuid = "same-id")
             assertTrue(store.savePreset(original))
-            val imported = original.copy(name = "Reviewed", apps = setOf("new.app"),
-                lockdown = listOf(LockdownSettings("privacy.app", denyMetered = true)), profileKind = "WORK")
+            val imported = original.copy(name = "Reviewed", apps = setOf("new.app", "absent.app"),
+                profileKind = "WORK")
             val review = PresetPreview.reviewImport(imported, listOf(original), listOf(
                 PresetProfileInventory(0, "Personal", "PERSONAL", setOf("new.app"))))
             var visible by mutableStateOf<PresetImportReview?>(review)
@@ -52,7 +51,7 @@ class PresetImportUiDeviceTest {
             compose.onNodeWithText(str(Res.string.preset_import_added_removal, "new.app")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.preset_import_removed_removal, "old.app")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.preset_profile_mismatch)).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText(str(Res.string.preset_import_missing, "privacy.app")).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(str(Res.string.preset_import_missing, "absent.app")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(str(Res.string.cancel)).performClick()
             assertEquals(original, store.presetsFlow.first().single())
             compose.runOnIdle { visible = review }

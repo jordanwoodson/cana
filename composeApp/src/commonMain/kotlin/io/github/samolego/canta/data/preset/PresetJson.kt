@@ -13,8 +13,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -39,18 +37,12 @@ object PresetJson {
         put("apps", JsonArray(preset.apps.map(::JsonPrimitive)))
         if (preset.uuid.isNotBlank()) put("uuid", preset.uuid)
         preset.profileKind?.let { put("profileKind", it) }
-        if (preset.lockdown.isNotEmpty()) put("lockdown", buildJsonArray {
-            preset.lockdown.forEach { entry -> add(buildJsonObject {
-                put("packageName", entry.packageName)
-                put("revokePermissions", entry.revokePermissions)
-                put("restrictBackground", entry.restrictBackground)
-                put("denyMetered", entry.denyMetered)
-                put("blockNetwork", entry.blockNetwork)
-            }) }
-        })
     })
 
-    /** Reads a preset; throws [IllegalArgumentException] (or a JSON error) when it isn't a valid one. */
+    /**
+     * Reads a preset; throws [IllegalArgumentException] (or a JSON error) when it isn't a valid one.
+     * The privacy `lockdown` list that older Cana files carry is ignored: Cana no longer applies it.
+     */
     fun decode(value: String): CantaPresetData {
         require(value.length <= 2_000_000)
         val json = Json.parseToJsonElement(value).jsonObject
@@ -64,14 +56,6 @@ object PresetJson {
         val removed = apps.map { entry ->
             packageName(if (entry is JsonObject) entry.string("packageName")!! else entry.text()!!)
         }.toSet()
-        val lockdown = (json["lockdown"]?.takeUnless { it is JsonNull }?.jsonArray ?: JsonArray(emptyList()))
-        require(lockdown.size <= 5000)
-        val settings = lockdown.map { element -> element.jsonObject.let {
-            LockdownSettings(packageName(it.string("packageName")!!), it.flag("revokePermissions"),
-                it.flag("restrictBackground"), it.flag("denyMetered"), it.flag("blockNetwork"))
-        } }
-        require(settings.map { it.packageName }.distinct().size == settings.size)
-        require(settings.none { it.packageName in removed }) { "A removed app cannot also be locked down" }
         return CantaPresetData(
             name = json.string("name")!!.also { require(it.isNotBlank() && it.length <= 256) },
             description = json.string("description") ?: "",
@@ -81,7 +65,6 @@ object PresetJson {
             uuid = json.string("uuid")?.takeIf { it.isNotBlank() }
                 ?.also { require(it.length <= 128 && Regex("[A-Za-z0-9_-]+").matches(it)) }
                 ?: generateUuid(),
-            lockdown = settings,
             profileKind = json.string("profileKind")?.takeIf { it.isNotBlank() }
                 ?.also { require(it.length <= 64 && Regex("[A-Z_]+").matches(it)) },
         )
@@ -91,7 +74,6 @@ object PresetJson {
     private fun JsonObject.string(key: String): String? = get(key)?.let { element ->
         if (element is JsonNull) null else requireNotNull(element.text()) { "$key must be text" }
     }
-    private fun JsonObject.flag(key: String): Boolean = (get(key) as? JsonPrimitive)?.booleanOrNull ?: false
 }
 
 private val PRESET_DATE_FORMAT = LocalDateTime.Format {

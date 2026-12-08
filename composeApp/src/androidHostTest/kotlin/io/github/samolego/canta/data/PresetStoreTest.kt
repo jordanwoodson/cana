@@ -2,13 +2,13 @@ package io.github.samolego.canta.data
 
 import io.github.samolego.canta.testing.MemoryStorage
 import io.github.samolego.canta.data.proto.CantaPresetProto
+import io.github.samolego.canta.data.proto.PresetLockdownProto
 import io.github.samolego.canta.data.proto.PresetsListProto
 import io.github.samolego.canta.ops.PresetPreview
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.data.preset.CantaPresetStore
 import io.github.samolego.canta.data.preset.PresetImportResult
 import io.github.samolego.canta.data.preset.presetsStore
-import io.github.samolego.canta.data.preset.LockdownSettings
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.junit.Assert.*
@@ -34,6 +34,20 @@ class PresetStoreTest {
         } finally { scope.cancel() }
     }
 
+    @Test fun storedPrivacyLockdownLoadsIgnoredAndIsDroppedOnTheNextWrite() = runBlocking {
+        val stored = CantaPresetProto(name = "Older", apps = listOf("remove.me"), uuid = "older-id", profileKind = "WORK",
+            lockdown = listOf(PresetLockdownProto("keep.me", revokePermissions = true, blockNetwork = true)))
+        val backing = MemoryStorage(ProtoBuf.encodeToByteArray(PresetsListProto.serializer(), PresetsListProto(listOf(stored))))
+        val store = CantaPresetStore(presetsStore(backing))
+        val loaded = store.presetsFlow.first().single()
+        assertEquals(CantaPresetData("Older", "", 0, setOf("remove.me"), version = loaded.version, uuid = "older-id",
+            profileKind = "WORK"), loaded)
+        assertTrue(store.updatePreset(loaded, loaded.copy(description = "Edited")))
+        val written = ProtoBuf.decodeFromByteArray(PresetsListProto.serializer(), backing.content!!).presets.single()
+        assertTrue(written.lockdown.isEmpty())
+        assertEquals(listOf("remove.me"), written.apps)
+    }
+
     @Test fun cancelDoesNotWriteAndConfirmationPersistsExactlyTheReviewedRevision() = runBlocking {
         val directory = Files.createTempDirectory("cana-preset").toFile()
         val job = SupervisorJob()
@@ -43,8 +57,7 @@ class PresetStoreTest {
             val store = CantaPresetStore(presetsStore(FileAppStorage(file)))
             val original = CantaPresetData("Before", "Saved", 10, setOf("old.app"), uuid = "same-id")
             assertTrue(store.savePreset(original))
-            val imported = original.copy(name = "After", apps = setOf("new.app"), profileKind = "WORK",
-                lockdown = listOf(LockdownSettings("privacy.app", denyMetered = true, blockNetwork = true)))
+            val imported = original.copy(name = "After", apps = setOf("new.app"), profileKind = "WORK")
             val review = PresetPreview.reviewImport(imported, store.presetsFlow.first(), emptyList())
             assertEquals(original, store.presetsFlow.first().single())
             assertEquals(PresetImportResult.SAVED, store.saveReviewedImport(review))

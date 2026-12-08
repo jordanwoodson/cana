@@ -1,18 +1,20 @@
 ---
 title: Cana - Presets
-description: Review, save, and apply package and privacy configurations.
+description: Review, save, and apply lists of apps to remove.
 ---
 # Presets
 
-A preset contains a name, description, stable identity, package removals, optional privacy controls, and an optional profile-kind hint. Saving or importing a preset does not apply its actions.
+A preset contains a name, description, stable identity, package removals, and an optional profile-kind hint. Saving or importing a preset does not apply its actions.
 
 ## Create and edit
 
-Open **Presets** from the menu. Create a preset from the removed apps in the current profile, optionally including supported privacy settings. This capture uses the profile's full inventory, even when the main list is filtered. Review and edit the package list before sharing it.
+Open **Presets** from the menu. Create a preset from the removed apps in the current profile. This capture uses the profile's full inventory, even when the main list is filtered. Review and edit the package list before sharing it.
 
 ## Import and export
 
-Export copies JSON to the clipboard. Import accepts clipboard or pasted JSON and opens a review before saving. The review shows added/removed actions, privacy differences, profile mismatches, and package availability.
+Export copies JSON to the clipboard. Import accepts clipboard or pasted JSON and opens a review before saving. The review shows added and removed apps, profile mismatches, and package availability.
+
+Presets made by older versions of Cana may also carry privacy restrictions. Cana imports and loads them without those restrictions, never applies them, and leaves them out of later exports.
 
 If an imported identity already exists, **Update** replaces that preset only after confirmation. If the saved preset changes while review is open, Cana requests another review. **Cancel** leaves the existing preset unchanged. Older JSON without an identity is imported as a new preset.
 

@@ -119,7 +119,6 @@ class PresetsViewModel : ViewModel() {
         name: String,
         description: String,
         apps: Set<String>,
-        privacyUserId: Int? = null,
         profileKind: String? = null,
         onSuccess: () -> Unit,
         onError: () -> Unit
@@ -128,12 +127,10 @@ class PresetsViewModel : ViewModel() {
         saving = true
         viewModelScope.launch {
             try {
-                val lockdown = privacyUserId?.let { io.github.samolego.canta.ops.CanaServices.getInstance().presets.captureLockdown(it) }.orEmpty()
-                val preset = newPreset(name, description, apps)
-                    .copy(lockdown = lockdown.filterNot { it.packageName in apps }, profileKind = profileKind)
+                val preset = newPreset(name, description, apps).copy(profileKind = profileKind)
                 if (presetStore.savePreset(preset)) onSuccess() else onError()
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { LogUtils.e(TAG, "Cannot capture or save preset", e); onError() }
+            catch (e: Exception) { LogUtils.e(TAG, "Cannot save preset", e); onError() }
             finally { saving = false }
         }
     }

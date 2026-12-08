@@ -39,8 +39,6 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
     var warnings by remember { mutableStateOf<Map<Int, Map<String, SafetyAssessment>>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var accepted by remember { mutableStateOf(false) }
-    var shared by remember { mutableStateOf(false) }
-    var reviewedPrivacyKeys by remember { mutableStateOf<Map<Int, Set<String>>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<BatchResult?>(null) }
     LaunchedEffect(Unit) {
@@ -52,7 +50,7 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
         catch (e: Exception) { error = e.message ?: e.toString() }
     }
     LaunchedEffect(preset, targets, profiles) {
-        warnings = null; previews = null; error = null; accepted = false; shared = false; reviewedPrivacyKeys = emptyMap()
+        warnings = null; previews = null; error = null; accepted = false
         try {
             previews = PresetPreview.forProfiles(preset, targets.map { user ->
                 val profile = profiles.find { it.id == user }
@@ -62,30 +60,12 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
                     if (available) inventory.apps.filterNot { it.isUninstalled }.map { it.packageName }.toSet() else null,
                     if (available) inventory.apps.map { it.packageName }.toSet() else null)
             })
-            var sharedFound = false
-            val privacyKeys = mutableMapOf<Int, MutableSet<String>>()
-            val reportsByUser = targets.associateWith { user ->
-                val reports = services.safety.inspect(preset.apps.toList(), user, removing = true).toMutableMap()
-                for (entry in preset.lockdown) {
-                    val privacy = services.privacy.assess(entry.packageName, user)
-                    if (privacy.size > 1) sharedFound = true
-                    privacyKeys.getOrPut(user) { mutableSetOf() }.addAll(PrivacyOps.approvalKeys(entry.packageName, user, privacy))
-                    privacy.forEach { (pkg, report) ->
-                        val existing = reports[pkg]
-                        reports[pkg] = SafetyAssessment(existing?.protected == true || report.protected,
-                            (existing?.warnings.orEmpty() + report.warnings).distinctBy { it.key }, existing?.error ?: report.error)
-                    }
-                }
-                reports
-            }
-            reviewedPrivacyKeys = privacyKeys.mapValues { it.value.toSet() }
-            warnings = reportsByUser
-            shared = sharedFound
+            warnings = targets.associateWith { user -> services.safety.inspect(preset.apps.toList(), user, removing = true) }
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = e.message ?: e.toString() }
     }
     val kindMismatch = preset.profileKind != null && targets.any { user -> profiles.find { it.id == user }?.kind?.name != preset.profileKind }
-    val needsConsent = warnings?.values?.any { reports -> reports.values.any { it.warnings.isNotEmpty() } } == true || shared || kindMismatch
+    val needsConsent = warnings?.values?.any { reports -> reports.values.any { it.warnings.isNotEmpty() } } == true || kindMismatch
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(stringResource(Res.string.apply_preset)) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(preset.name)
@@ -98,7 +78,6 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
             previews?.let { PresetProfilePreviewContent(it) }
             if (preset.apps.isNotEmpty()) Text(stringResource(Res.string.plan_remove_data))
             Text(stringResource(Res.string.plan_reversible))
-            if (preset.lockdown.any { it.blockNetwork }) Text(stringResource(Res.string.privacy_network_description))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (busy || warnings == null && error == null) LinearProgressIndicator()
             warnings?.forEach { (user, reports) ->
@@ -112,7 +91,6 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
                     }
                 }
             }
-            if (shared) Text(stringResource(Res.string.privacy_shared_uid, warnings.orEmpty().values.flatMap { it.keys }.distinct().joinToString()))
             if (needsConsent && result == null) CheckboxRow(accepted, { accepted = it }, enabled = !busy) {
                 Text(stringResource(Res.string.safety_acknowledge))
             }
@@ -122,11 +100,11 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
             }
         } }, confirmButton = {
             if (result != null) TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) }
-            else TextButton(enabled = !busy && targets.isNotEmpty() && (preset.apps.isNotEmpty() || preset.lockdown.isNotEmpty()) &&
+            else TextButton(enabled = !busy && targets.isNotEmpty() && preset.apps.isNotEmpty() &&
                 previews?.all { it.inventoryAvailable } == true && warnings != null && error == null && (!needsConsent || accepted), onClick = {
                 busy = true
                 val capturedUsers = targets.toList()
-                val approved = warnings!!.mapValues { (user, reports) -> reports.values.flatMap { it.warnings }.map { it.key }.toSet() + if (accepted) reviewedPrivacyKeys[user].orEmpty() else emptySet() }
+                val approved = warnings!!.mapValues { (user, reports) -> reports.values.flatMap { it.warnings }.map { it.key }.toSet() }
                 scope.launch {
                     try { withPackageAuthentication(context) { result = services.presets.apply(preset, capturedUsers, approved) } }
                     finally { busy = false }

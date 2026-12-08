@@ -23,18 +23,16 @@ private fun PresetDialog(
     title: String,
     initialName: String,
     initialDescription: String,
-    capturePrivacy: Boolean = false,
     captureApps: List<Pair<String, String>>? = null,
     captureProfile: String = "",
     profileKind: String? = null,
     busy: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, description: String, includePrivacy: Boolean, profileKind: String?) -> Unit
+    onConfirm: (name: String, description: String, profileKind: String?) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var description by remember { mutableStateOf(initialDescription) }
     var nameError by remember { mutableStateOf(false) }
-    var includePrivacy by remember { mutableStateOf(capturePrivacy) }
     var includeProfile by remember { mutableStateOf(profileKind != null) }
     var showCapturedApps by remember { mutableStateOf(false) }
 
@@ -97,16 +95,13 @@ private fun PresetDialog(
                 if (profileKind != null) CheckboxRow(includeProfile, { includeProfile = it }, enabled = !busy) {
                     Text(stringResource(Res.string.preset_remember_profile, profileKind))
                 }
-                if (capturePrivacy) CheckboxRow(includePrivacy, { includePrivacy = it }, enabled = !busy) {
-                    Text(stringResource(Res.string.preset_capture_privacy))
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onConfirm(name.trim(), description.trim(), includePrivacy, profileKind.takeIf { includeProfile })
+                        onConfirm(name.trim(), description.trim(), profileKind.takeIf { includeProfile })
                     } else {
                         nameError = true
                     }
@@ -135,7 +130,6 @@ fun PresetCreateDialog(
         title = stringResource(Res.string.create_preset),
         initialName = "",
         initialDescription = "",
-        capturePrivacy = true,
         captureApps = capturedApps.map { it.name to it.packageName },
         captureProfile = profileName(appListViewModel.selectedUserId),
         profileKind = appListViewModel.selectedProfile?.kind?.name
@@ -143,11 +137,10 @@ fun PresetCreateDialog(
             ?: "PERSONAL".takeIf { appListViewModel.selectedUserId == 0 },
         busy = presetViewModel.isLoading,
         onDismiss = closeDialog,
-        onConfirm = { name, description, includePrivacy, kind ->
+        onConfirm = { name, description, kind ->
             presetViewModel.savePreset(
                 name = name,
                 description = description,
-                privacyUserId = if (includePrivacy) appListViewModel.selectedUserId else null,
                 profileKind = kind,
                 apps = capturedApps.map { it.packageName }.toSet(),
                 onSuccess = { closeDialog() },
@@ -173,7 +166,7 @@ fun PresetEditDialog(
         initialDescription = preset.description,
         profileKind = preset.profileKind,
         onDismiss = closeDialog,
-        onConfirm = { name, description, _, kind ->
+        onConfirm = { name, description, kind ->
             presetViewModel.updatePreset(
                 oldPreset = preset,
                 newName = name,

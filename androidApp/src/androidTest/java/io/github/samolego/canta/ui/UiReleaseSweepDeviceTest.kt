@@ -45,7 +45,6 @@ import io.github.samolego.canta.ui.viewmodel.PackageActionRequest
 import io.github.samolego.canta.util.BloatData
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.util.InstallData
-import io.github.samolego.canta.data.preset.LockdownSettings
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.RemovalRecommendation
 import io.github.samolego.canta.util.apps.AppInfo
@@ -97,9 +96,8 @@ class UiReleaseSweepDeviceTest {
         val apps = fixtureApps()
         val model = withContext(Dispatchers.Main) { AppListViewModel() }
         val imported = CantaPresetData(
-            "Work profile cleanup", "Remove optional apps and review saved privacy restrictions.", 1,
+            "Work profile cleanup", "Remove optional apps from the work profile.", 1,
             setOf("example.optional.weather", "example.optional.partner"), uuid = "ui-sweep-only",
-            lockdown = listOf(LockdownSettings("example.optional.analytics", denyMetered = true)),
             profileKind = "WORK",
         )
         val review = PresetPreview.reviewImport(imported, emptyList(), listOf(

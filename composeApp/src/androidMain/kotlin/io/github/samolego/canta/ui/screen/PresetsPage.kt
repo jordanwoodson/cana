@@ -361,7 +361,7 @@ private fun PresetCard(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                    text = pluralStringResource(Res.plurals.num_selected_apps, preset.apps.size + preset.lockdown.size, preset.apps.size + preset.lockdown.size),
+                                    text = pluralStringResource(Res.plurals.num_selected_apps, preset.apps.size, preset.apps.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

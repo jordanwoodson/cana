@@ -2,7 +2,6 @@ package io.github.samolego.canta.data.preset
 
 import io.github.samolego.canta.data.AppBlobStorage
 import io.github.samolego.canta.data.proto.CantaPresetProto
-import io.github.samolego.canta.data.proto.PresetLockdownProto
 import io.github.samolego.canta.data.proto.PresetsListProto
 import io.github.samolego.canta.data.proto.ProtoSerializer
 import io.github.samolego.canta.data.store.DurableStore
@@ -102,7 +101,7 @@ class CantaPresetStore(private val store: DurableStore<PresetsListProto>) {
     }
 
     suspend fun setPresetApps(preset: CantaPresetData, newApps: Set<String>): Boolean =
-        updatePreset(preset, preset.copy(apps = newApps, lockdown = preset.lockdown.filterNot { it.packageName in newApps }))
+        updatePreset(preset, preset.copy(apps = newApps))
 
     fun exportToJson(preset: CantaPresetData): String = PresetJson.encode(preset)
     fun importFromJson(jsonString: String): CantaPresetData? = try { PresetJson.decode(jsonString) }
@@ -121,13 +120,10 @@ private fun CantaPresetData.toProto(): CantaPresetProto = CantaPresetProto(
     apps = apps.toList(),
     version = version,
     uuid = uuid,
-    lockdown = lockdown.map { entry ->
-        PresetLockdownProto(entry.packageName, entry.revokePermissions, entry.restrictBackground,
-            entry.denyMetered, entry.blockNetwork)
-    },
     profileKind = profileKind,
 )
 
+/** Privacy lockdown ([CantaPresetProto.lockdown]) was removed from Cana: a stored one is ignored and dropped on the next write. */
 private fun CantaPresetProto.toData(): CantaPresetData = CantaPresetData(
     name = name,
     description = description,
@@ -135,8 +131,5 @@ private fun CantaPresetProto.toData(): CantaPresetData = CantaPresetData(
     apps = apps.toSet(),
     version = version.ifEmpty { "1.0" },
     uuid = uuid,
-    lockdown = lockdown.map {
-        LockdownSettings(it.packageName, it.revokePermissions, it.restrictBackground, it.denyMetered, it.blockNetwork)
-    },
     profileKind = profileKind?.takeIf { it.isNotBlank() },
 )

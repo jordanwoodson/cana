@@ -28,19 +28,20 @@ class PresetJsonTest {
         for (apps in listOf("[\"other.profile.app\"]", "[{\"packageName\":\"other.profile.app\"}]")) {
             val preset = PresetJson.decode("{\"name\":\"Old\",\"description\":\"\",\"createdDate\":1,\"apps\":$apps}")
             assertEquals(setOf("other.profile.app"), preset.apps)
-            assertTrue(preset.lockdown.isEmpty())
             assertEquals("1.0", preset.version)
         }
     }
-    @Test fun lockdownSurvivesJsonRoundtripWithAllSettings() {
-        val preset = CantaPresetData("Privacy", "", 1, setOf("remove.me"), lockdown = listOf(
-            LockdownSettings("keep.me", true, true, true, true)))
-        val restored = PresetJson.decode(PresetJson.encode(preset))
-        assertEquals(preset.copy(uuid = restored.uuid), restored)
+    @Test fun olderPrivacyLockdownImportsIgnoredAndIsNotExported() {
+        val older = "{\"name\":\"Privacy\",\"apps\":[\"remove.me\"],\"uuid\":\"older-id\",\"lockdown\":" +
+            "[{\"packageName\":\"keep.me\",\"revokePermissions\":true,\"restrictBackground\":true," +
+            "\"denyMetered\":true,\"blockNetwork\":true},{\"packageName\":\"remove.me\",\"blockNetwork\":true}]}"
+        val imported = PresetJson.decode(older)
+        assertEquals(CantaPresetData("Privacy", "", 0, setOf("remove.me"), "1.0", "older-id"), imported)
+        val exported = PresetJson.encode(imported)
+        assertFalse(exported.contains("lockdown"))
+        assertEquals(imported, PresetJson.decode(exported))
     }
-    @Test fun malformedOrConflictingActionsAreRefused() {
+    @Test fun malformedPackageNamesAreRefused() {
         assertTrue(runCatching { PresetJson.decode("{\"name\":\"x\",\"apps\":[\"bad name\"]}") }.isFailure)
-        val preset = CantaPresetData("Conflict", "", 1, setOf("keep.me"), lockdown = listOf(LockdownSettings("keep.me", true)))
-        assertTrue(runCatching { PresetJson.decode(PresetJson.encode(preset)) }.isFailure)
     }
 }

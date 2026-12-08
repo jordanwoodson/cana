@@ -78,7 +78,7 @@ class CanaServices private constructor(context: Context) {
     val desiredPrivacy = PrivacyStore(privacyData)
     val journal = OperationJournal(appContext, history)
     val privacy = PrivacyOps(appContext, shell, history, desiredPrivacy, safety, journal)
-    val presets = PresetOps(packageOps, privacy, history, batches)
+    val presets = PresetOps(packageOps, batches)
     val undo = UndoCoordinator(history, packageOps, privacy, batches)
     val management = ManagementStore(managementData)
     val ota = OtaRepository(appContext, management, history)

@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import io.github.samolego.canta.data.preset.PresetImportResult
 import io.github.samolego.canta.ops.PresetImportReview
 import io.github.samolego.canta.ops.PresetProfilePreview
-import io.github.samolego.canta.data.preset.LockdownSettings
 
 @Composable
 fun PresetImportReviewDialog(
@@ -52,17 +51,11 @@ fun PresetImportReviewDialog(
                 Text(stringResource(Res.string.preset_import_changes), style = MaterialTheme.typography.titleSmall)
                 review.diff.addedRemovals.forEach { Text(stringResource(Res.string.preset_import_added_removal, it)) }
                 review.diff.removedRemovals.forEach { Text(stringResource(Res.string.preset_import_removed_removal, it)) }
-                if (review.diff.privacyChanges.isNotEmpty()) Text(stringResource(Res.string.preset_import_privacy_changes), style = MaterialTheme.typography.titleSmall)
-                review.diff.privacyChanges.forEach { change ->
-                    Text(change.packageName)
-                    Text(stringResource(Res.string.preset_import_privacy_before, privacyActions(change.before)), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(Res.string.preset_import_privacy_after, privacyActions(change.after)), style = MaterialTheme.typography.bodySmall)
-                }
-                if (review.diff.addedRemovals.isEmpty() && review.diff.removedRemovals.isEmpty() && review.diff.privacyChanges.isEmpty())
+                if (review.diff.addedRemovals.isEmpty() && review.diff.removedRemovals.isEmpty())
                     Text(stringResource(Res.string.preset_import_no_action_changes))
                 if (review.diff.profileKindChanged) Text(stringResource(Res.string.preset_import_profile_change,
                     profileKindLabel(review.previous?.profileKind), profileKindLabel(review.preset.profileKind)))
-                if (review.diff.removedRemovals.isNotEmpty() || review.diff.privacyChanges.any { it.before != null })
+                if (review.diff.removedRemovals.isNotEmpty())
                     Text(stringResource(Res.string.preset_import_removal_explanation), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text(stringResource(Res.string.preset_import_actions), style = MaterialTheme.typography.titleSmall)
@@ -87,11 +80,7 @@ fun PresetImportReviewDialog(
 fun PresetActionsContent(preset: io.github.samolego.canta.data.preset.CantaPresetData) {
     preset.profileKind?.let { Text(stringResource(Res.string.preset_profile_hint, profileKindLabel(it))) }
     preset.apps.sorted().forEach { Text(stringResource(Res.string.preset_remove_entry, it)) }
-    preset.lockdown.sortedBy { it.packageName }.forEach {
-        Text(it.packageName)
-        Text(privacyActions(it), style = MaterialTheme.typography.bodySmall)
-    }
-    if (preset.apps.isEmpty() && preset.lockdown.isEmpty()) Text(stringResource(Res.string.preset_import_empty))
+    if (preset.apps.isEmpty()) Text(stringResource(Res.string.preset_import_empty))
 }
 
 /** Shared read-only availability/mismatch section for import and apply preflight. */
@@ -110,14 +99,6 @@ fun PresetProfilePreviewContent(profiles: List<PresetProfilePreview>) {
         }
     }
 }
-
-@Composable
-private fun privacyActions(settings: LockdownSettings?): String = buildList {
-    if (settings?.revokePermissions == true) add(stringResource(Res.string.preset_action_permissions))
-    if (settings?.restrictBackground == true) add(stringResource(Res.string.preset_action_background))
-    if (settings?.denyMetered == true) add(stringResource(Res.string.preset_action_metered))
-    if (settings?.blockNetwork == true) add(stringResource(Res.string.preset_action_network))
-}.joinToString().ifEmpty { stringResource(Res.string.preset_import_no_privacy) }
 
 @Composable
 private fun profileKindLabel(kind: String?): String = when (kind) {
