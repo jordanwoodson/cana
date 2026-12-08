@@ -8,8 +8,9 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 class BloatListClientTest {
-    private val bundled = """{"android":{"list":"Aosp","removal":"Unsafe"}}"""
     private val downloaded = """{"com.example":{"list":"Google","removal":"Recommended"}}"""
+    private val convertedArchive = """{"com.example.browser":{"list":"Misc","removal":"Recommended","description":"",
+        "source":"Android Debloat List (MuntashirAkon)"}}"""
 
     @Test fun downloadUsesEtagThenKeepsCacheOnNotModified() {
         MockWebServer().use { server ->
@@ -17,7 +18,7 @@ class BloatListClientTest {
             server.enqueue(MockResponse().setResponseCode(304).setHeader("ETag", "\"v1\""))
             val dir = Files.createTempDirectory("uad-test").toFile()
             try {
-                val cache = BloatListCache(dir.resolve("list.json")) { bundled }
+                val cache = BloatListCache(dir.resolve("list.json"))
                 val client = BloatListClient()
                 val url = server.url("/list").toString()
                 val first = cache.refresh(client, url, "")
@@ -33,19 +34,34 @@ class BloatListClientTest {
         }
     }
 
-    @Test fun missingAndCorruptCacheUseBundledList() {
+    @Test fun missingCorruptAndConvertedCachesAreNoList() {
         val dir = Files.createTempDirectory("uad-test").toFile()
         try {
             val file = dir.resolve("list.json")
-            val cache = BloatListCache(file) { bundled }
-            assertTrue(cache.load().data.has("android"))
-            assertFalse(cache.load().fromCache)
+            val cache = BloatListCache(file)
+            assertNull(cache.load())
             file.writeText("{broken")
-            assertTrue(cache.load().data.has("android"))
+            assertNull(cache.load())
+            // Earlier versions cached the Android Debloat List archive in this form; Cana downloads its list again.
+            file.writeText(convertedArchive)
+            assertNull(cache.load())
             file.writeText(downloaded)
-            assertTrue(cache.load().fromCache)
-            assertTrue(cache.load().data.has("com.example"))
+            assertTrue(cache.load()!!.has("com.example"))
         } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun convertedArchiveCacheIsReplacedWithoutItsEtag() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(downloaded).setHeader("ETag", "\"v2\""))
+            val dir = Files.createTempDirectory("uad-test").toFile()
+            try {
+                val file = dir.resolve("list.json").apply { writeText(convertedArchive) }
+                val updated = BloatListCache(file).refresh(BloatListClient(), server.url("/list").toString(), "\"adl-v1\"")
+                assertTrue(updated.data.has("com.example"))
+                assertNull(server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
+                assertTrue(BloatListCache(file).load()!!.has("com.example"))
+            } finally { dir.deleteRecursively() }
+        }
     }
 
     @Test fun invalidDownloadCannotReplaceGoodCache() {
@@ -55,7 +71,7 @@ class BloatListClientTest {
                 val dir = Files.createTempDirectory("uad-test").toFile()
                 try {
                     val file = dir.resolve("list.json").apply { writeText(downloaded) }
-                    val cache = BloatListCache(file) { bundled }
+                    val cache = BloatListCache(file)
                     assertThrows(Exception::class.java) {
                         cache.refresh(BloatListClient(), server.url("/list").toString(), "")
                     }
@@ -70,12 +86,12 @@ class BloatListClientTest {
             server.enqueue(MockResponse().setResponseCode(503))
             val dir = Files.createTempDirectory("uad-test").toFile()
             try {
-                val cache = BloatListCache(dir.resolve("list.json")) { bundled }
+                val cache = BloatListCache(dir.resolve("list.json"))
                 assertThrows(Exception::class.java) {
                     cache.refresh(BloatListClient(), server.url("/list").toString(), "\"old\"")
                 }
                 assertNull(server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
-                assertTrue(cache.load().data.has("android"))
+                assertNull(cache.load())
             } finally { dir.deleteRecursively() }
         }
     }
@@ -89,49 +105,21 @@ class BloatListClientTest {
         }
     }
 
-    @Test fun downloadsTheUpstreamArchiveAndCachesTheConvertedList() {
+    @Test fun zipArchivesAreNotListsAndCannotReplaceTheCache() {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody(okio.Buffer().write(AndroidDebloatListTest().fixture()))
-                .setHeader("Content-Type", "application/zip").setHeader("ETag", "\"adl-v1\""))
-            server.enqueue(MockResponse().setResponseCode(304))
-            val dir = Files.createTempDirectory("adl-test").toFile()
-            try {
-                val file = dir.resolve("list.json")
-                val cache = BloatListCache(file) { bundled }
-                val url = server.url("/master.zip").toString()
-                val first = cache.refresh(BloatListClient(), url, "")
-                val data = BloatData.fromJson(first.data.getJSONObject("com.example.browser"))
-                assertEquals("Open Browser", data.alternatives.single().label)
-                assertEquals(first.data.toString(), parseBloatList(file.readText()).toString())
-                val second = cache.refresh(BloatListClient(), url, first.etag)
-                assertEquals(first.data.toString(), second.data.toString())
-                server.takeRequest(1, TimeUnit.SECONDS)
-                assertEquals("\"adl-v1\"", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
-            } finally { dir.deleteRecursively() }
-        }
-    }
-
-    @Test fun incompleteUpstreamArchiveCannotReplaceTheCache() {
-        MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody(okio.Buffer().write(
-                AndroidDebloatListTest().archive(mapOf("google.json" to "[]")))))
-            val dir = Files.createTempDirectory("adl-test").toFile()
+            val zip = java.io.ByteArrayOutputStream().also { bytes ->
+                java.util.zip.ZipOutputStream(bytes).use { it.putNextEntry(java.util.zip.ZipEntry("google.json")); it.write("[]".toByteArray()) }
+            }.toByteArray()
+            server.enqueue(MockResponse().setBody(okio.Buffer().write(zip)).setHeader("Content-Type", "application/zip"))
+            val dir = Files.createTempDirectory("uad-test").toFile()
             try {
                 val file = dir.resolve("list.json").apply { writeText(downloaded) }
                 assertThrows(Exception::class.java) {
-                    BloatListCache(file) { bundled }.refresh(BloatListClient(), server.url("/master.zip").toString(), "")
+                    BloatListCache(file).refresh(BloatListClient(), server.url("/master.zip").toString(), "")
                 }
+                assertEquals("application/json", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("Accept"))
                 assertEquals(downloaded, file.readText())
             } finally { dir.deleteRecursively() }
         }
-    }
-
-    @Test fun bundledListParsesWithAllSupportedMetadata() {
-        val json = parseAndroidDebloatArchive(java.io.File("../androidApp/src/main/assets/android-debloat-list.zip").readBytes())
-        val entries = json.keys().asSequence().map { BloatData.fromJson(json.getJSONObject(it)) }.toList()
-        assertTrue(entries.isNotEmpty())
-        assertTrue(entries.all { it.installData != null })
-        assertTrue(entries.any { it.alternatives.any { app -> app.label == "Open Camera" } })
-        assertTrue(entries.any { it.neededBy.isNotEmpty() })
     }
 }

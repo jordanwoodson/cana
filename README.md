@@ -24,7 +24,7 @@ The name turns **(cant)a** into **(can)a**: a fork built to do more. Cana manage
 Android profile it is installed in; install it inside a work profile to debloat that
 profile's system apps. It uses Shizuku and, like Canta, recommendations from the
 [Universal Android Debloater](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)
-list, with the [Android Debloat List](https://github.com/MuntashirAkon/android-debloat-list) bundled for offline use.
+list, which it downloads on first start and keeps for offline use.
 
 - ✅ No root required
 - ✅ Works in the personal profile, a work profile or a secondary user, wherever Cana is installed
@@ -62,7 +62,7 @@ change a linked profile.
 * Disable, keep-data removal, leftover update cleanup, and safety checks for essential apps.
   Apps that are already suspended show as suspended and can be unsuspended.
 * Durable history, Undo last batch, and a PC restore script exported from History or Logs.
-* Recommendations from Canta's default Universal Android Debloater list (the Android Debloat List is bundled as the offline fallback), removal warnings, replacement apps, all list categories, presets,
+* Recommendations from Canta's default Universal Android Debloater list (downloaded on first start, then kept for offline use), removal warnings, replacement apps from custom lists that provide them, all list categories, presets,
   APK-size sorting, and last-used sorting.
 * Exact preflight plans, persistent batch progress and stop controls, hidden-selection review,
   grouped History, and dedicated app details.
@@ -144,14 +144,10 @@ The Open C artwork and export instructions live in [assets/branding](assets/bran
 * [samolego](https://github.com/samolego) and the contributors of
   [Canta](https://github.com/samolego/Canta), which Cana is built on. If you like Cana,
   consider [supporting Canta](https://www.paypal.com/donate/?hosted_button_id=FD4R46ZZ5EWME).
-* [Muntashir Al-Islam and contributors](https://github.com/MuntashirAkon/android-debloat-list)
-  for Android Debloat List and its replacement suggestions
+* The [Universal Android Debloater Next Generation](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)
+  contributors for the debloat list
 * @RikkaApps for Shizuku
 
 ## License
 
 [LGPL-3.0](LICENSE), same as Canta.
-
-The bundled Android Debloat List data is licensed under
-[AGPL-3.0-or-later](androidApp/src/main/assets/ADL-LICENSE.txt); its source revision and
-attribution are in [ADL-NOTICE.txt](androidApp/src/main/assets/ADL-NOTICE.txt).

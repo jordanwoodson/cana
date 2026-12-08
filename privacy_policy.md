@@ -12,7 +12,7 @@ Android protects this storage using its app sandbox. Operational history and pen
 
 ## Network requests
 
-Recommendation descriptions and badges can be downloaded from the Universal Debloater Alliance dataset. Cana keeps cached/bundled data for offline use. Automatic recommendation updates and unmetered-only behavior are configurable; a manual refresh may also make a request.
+Recommendation descriptions and badges can be downloaded from the Universal Debloater Alliance dataset. Cana downloads the list on first start and keeps the downloaded copy for offline use; until a download succeeds, no apps are listed. Automatic recommendation updates and unmetered-only behavior are configurable; a manual refresh may also make a request.
 
 These downloads contact GitHub or the source URL you configure. The destination and network providers receive normal request information, such as your IP address, requested URL, and cache validation headers. Cana does not attach your installed-app inventory, operation history, or usage timestamps to these downloads. A custom URL can itself contain information you entered. Links opened in an external browser follow that browser and destination's policies.
 

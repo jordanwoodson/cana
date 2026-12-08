@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.json.JSONObject
 
 /**
- * App guidance from Android Debloat List or a custom package-keyed JSON list.
+ * App guidance from a package-keyed JSON list: Universal Android Debloater's or a custom one.
  */
 data class BloatData(
     internal val installData: InstallData?,
@@ -77,7 +77,7 @@ private fun JSONObject.stringList(key: String): List<String> {
 }
 
 /**
- * Cana's badges for Android Debloat List's delete / replace / caution / unsafe guidance.
+ * Cana's badges for the list's Recommended / Advanced / Expert / Unsafe ratings.
  */
 enum class RemovalRecommendation(
     val icon: ImageVector,
@@ -112,7 +112,7 @@ enum class RemovalRecommendation(
 }
 
 /**
- * Represents the five Android Debloat List categories.
+ * Represents the five list categories.
  */
 enum class InstallData {
     OEM,

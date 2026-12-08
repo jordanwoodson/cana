@@ -67,22 +67,25 @@ class InventoryRepository(
             val (apps, usageAvailable) = withContext(Dispatchers.IO) {
                 val packages = context.packageManager.getAllPackagesInfo(userId)
                 val usage = runCatching { UsageRepository(context).lastUsed(userId) }.getOrNull()
-                val cached = parseMetadata(bloatList.cached())
-                val decorated = packages.map { app -> app.copy(bloatData = cached[app.packageName],
-                    lastUsed = if (usage == null || app.isUninstalled) null else usage[app.packageName] ?: 0L) }
-                decorated to (usage != null)
+                packages.map { app -> app.copy(
+                    lastUsed = if (usage == null || app.isUninstalled) null else usage[app.packageName] ?: 0L) } to (usage != null)
             }
-            publish { it.copy(apps = apps, loading = false, loadingMetadata = refreshMetadata, loaded = true,
-                stale = refreshMetadata, usageAvailable = usageAvailable) }
-            if (!refreshMetadata) return@withContext
+            // Until the first download there is no list: show no apps rather than unrated ones.
+            val cached = withContext(Dispatchers.IO) { bloatList.cached()?.let { parseMetadata(it) } }
+            if (cached != null) {
+                val decorated = withContext(Dispatchers.IO) { apps.map { it.copy(bloatData = cached[it.packageName]) } }
+                publish { it.copy(apps = decorated, loading = false, loadingMetadata = refreshMetadata, loaded = true,
+                    stale = refreshMetadata, usageAvailable = usageAvailable) }
+                if (!refreshMetadata) return@withContext
+            }
             val metadata = withContext(Dispatchers.IO) {
                 parseMetadata(metadataLoader?.invoke(context, forceMetadata) ?: bloatList.load(forceMetadata))
             }
-            val currentApps = state(userId).apps
+            val currentApps = if (cached != null) state(userId).apps else apps
             val decorated = withContext(Dispatchers.IO) {
                 currentApps.map { it.copy(bloatData = metadata[it.packageName]) }
             }
-            publish { it.copy(apps = decorated, stale = false) }
+            publish { it.copy(apps = decorated, loaded = true, stale = false, usageAvailable = usageAvailable) }
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             io.github.samolego.canta.util.LogUtils.e("Inventory", "Could not load apps for user $userId", e)
@@ -95,6 +98,6 @@ class InventoryRepository(
         for (key in json.keys()) json.optJSONObject(key)?.let { put(key, BloatData.fromJson(it)) }
         put(CanaPackage.name, BloatData(null,
             io.github.samolego.canta.util.optionalTextArgument(getString(Res.string.canta_description),
-                "Muntashir Al-Islam and Android Debloat List contributors (https://github.com/MuntashirAkon/android-debloat-list)"), null))
+                "the Universal Android Debloater Next Generation contributors (https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)"), null))
     }
 }

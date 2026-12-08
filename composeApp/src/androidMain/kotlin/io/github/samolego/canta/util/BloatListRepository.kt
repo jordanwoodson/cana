@@ -4,16 +4,26 @@ import android.content.Context
 import android.net.ConnectivityManager
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.bloat.BloatListSource
+import io.github.samolego.canta.generated.resources.Res
+import io.github.samolego.canta.generated.resources.bloat_list_missing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 
-/** Serializes list refreshes across profile switches and uses a separate cache for each URL. */
+/** No list has been downloaded for the configured URL, and none could be downloaded now. */
+class BloatListUnavailableException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
+ * Serializes list refreshes and uses a separate cache for each URL. Cana bundles no list: until the
+ * first download there is none, and nothing can be rated or checked against it.
+ */
 class BloatListRepository(context: Context, private val settings: CantaSettings) {
     private val context = context.applicationContext
 
@@ -27,42 +37,52 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
         return File(context.filesDir, "uad-$key.json")
     }
 
-    /** A completed refresh invalidates parsed guidance for the next safety check. */
+    /**
+     * A completed refresh invalidates parsed guidance for the next safety check. Without a list this
+     * downloads it first, and throws when that fails, so safety checks never run without one.
+     */
     suspend fun guidance(configuredUrl: String): Map<String, BloatData> = withContext(Dispatchers.IO) {
         guidanceLock.withLock {
             val url = BloatListSource.effectiveUrl(configuredUrl)
-            val source = url to generation.get()
-            if (source != lastSource) {
-                val json = BloatListCache(cacheFile(url), ::bundledList).load().data
+            if (url to generation.get() != lastSource) {
+                val json = BloatListCache(cacheFile(url)).load() ?: load()
                 lastGuidance = buildMap {
                     for (name in json.keys()) json.optJSONObject(name)?.let { put(name, BloatData.fromJson(it)) }
                 }
-                lastSource = source
+                lastSource = url to generation.get()
             }
             lastGuidance
         }
     }
 
-    suspend fun cached(): JSONObject = withContext(Dispatchers.IO) {
+    /** The list as cached, without going online; null when there is none yet. */
+    suspend fun cached(): JSONObject? = withContext(Dispatchers.IO) {
         val url = BloatListSource.effectiveUrl(settings.snapshot().bloatListUrl)
-        BloatListCache(cacheFile(url), ::bundledList).load().data
+        BloatListCache(cacheFile(url)).load()
     }
 
+    /**
+     * The cached list, refreshed when the update settings allow. Without a list it is always
+     * downloaded (only "unmetered networks only" still applies), and [BloatListUnavailableException]
+     * is thrown when that is not possible.
+     */
     suspend fun load(forceRefresh: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
         refreshLock.withLock {
             val snapshot = settings.snapshot()
             val url = BloatListSource.effectiveUrl(snapshot.bloatListUrl)
-            val cache = BloatListCache(cacheFile(url), ::bundledList)
+            val cache = BloatListCache(cacheFile(url))
             val current = cache.load()
+            suspend fun currentOrUnavailable(cause: Throwable? = null): JSONObject =
+                current ?: throw BloatListUnavailableException(getString(Res.string.bloat_list_missing), cause)
             val sameUrl = snapshot.bloatCacheUrl == url
             val lastChecked = if (sameUrl) snapshot.bloatLastCheckedMs else 0L
             val manager = context.getSystemService(ConnectivityManager::class.java)
-            if (manager?.activeNetwork == null) return@withLock current.data
+            if (manager?.activeNetwork == null) return@withLock currentOrUnavailable()
             val now = System.currentTimeMillis()
             if (!BloatUpdatePolicy.shouldFetch(
-                    now, lastChecked, snapshot.autoUpdateBloatList, forceRefresh,
+                    now, lastChecked, snapshot.autoUpdateBloatList, forceRefresh || current == null,
                     snapshot.bloatUnmeteredOnly, manager.isActiveNetworkMetered,
-                )) return@withLock current.data
+                )) return@withLock currentOrUnavailable()
 
             val etag = if (sameUrl) snapshot.bloatEtag else ""
             // Also throttle failed attempts; repeatedly opening the app must not retry every time.
@@ -76,16 +96,11 @@ class BloatListRepository(context: Context, private val settings: CantaSettings)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                LogUtils.e("BloatList", "Could not update list; using cached or bundled data", e)
-                current.data
+                LogUtils.e("BloatList", "Could not update list", e)
+                currentOrUnavailable(e)
             }
         }
     }
-
-    /** The offline fallback until the first download: the bundled Android Debloat List. */
-    private fun bundledList(): String = context.assets.open("android-debloat-list.zip").use {
-        parseAndroidDebloatArchive(it.readBloatBytes())
-    }.toString()
 
     companion object {
         private val refreshLock = Mutex()

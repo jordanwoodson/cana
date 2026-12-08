@@ -1,10 +1,17 @@
 package io.github.samolego.canta.util
 
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+
+internal const val MAX_BLOAT_LIST_BYTES = 10 * 1024 * 1024
+
+/** Earlier Cana versions converted the Android Debloat List archive and cached it with this source. */
+private const val CONVERTED_ARCHIVE_SOURCE = "Android Debloat List (MuntashirAkon)"
 
 internal class BloatListClient(
     private val connectTimeoutMs: Int = 10_000,
@@ -20,16 +27,14 @@ internal class BloatListClient(
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
             connection.useCaches = false
-            connection.setRequestProperty("Accept", "application/zip, application/json")
+            connection.setRequestProperty("Accept", "application/json")
             if (etag.isNotEmpty()) connection.setRequestProperty("If-None-Match", etag)
             val receivedEtag = connection.getHeaderField("ETag")
             return when (val code = connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> Response(null, receivedEtag ?: etag)
                 HttpURLConnection.HTTP_OK -> {
                     val bytes = connection.inputStream.use { it.readBloatBytes() }
-                    val data = if (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte())
-                        parseAndroidDebloatArchive(bytes) else parseBloatList(bytes.toString(Charsets.UTF_8))
-                    Response(data, receivedEtag.orEmpty())
+                    Response(parseBloatList(bytes.toString(Charsets.UTF_8)), receivedEtag.orEmpty())
                 }
                 else -> throw IOException("Bloat list request failed: HTTP $code")
             }
@@ -48,29 +53,39 @@ internal fun parseBloatList(text: String): JSONObject {
     return json
 }
 
-internal class BloatListCache(private val file: File, private val fallback: () -> String) {
-    data class Cached(val data: JSONObject, val fromCache: Boolean)
+/** Bound the downloaded file. */
+internal fun InputStream.readBloatBytes(limit: Int = MAX_BLOAT_LIST_BYTES): ByteArray {
+    val bytes = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val size = read(buffer)
+        if (size == -1) break
+        require(bytes.size() + size <= limit) { "Bloat list exceeds 10 MB" }
+        bytes.write(buffer, 0, size)
+    }
+    return bytes.toByteArray()
+}
+
+/** The downloaded list for one URL. Cana bundles no list, so until the first download there is none. */
+internal class BloatListCache(private val file: File) {
     data class Updated(val data: JSONObject, val etag: String)
 
-    fun load(): Cached {
-        if (file.isFile) {
-            try {
-                return Cached(parseBloatList(file.readText()), true)
-            } catch (_: Exception) {
-                // A corrupt or interrupted legacy cache must not defeat the bundled fallback.
-            }
-        }
-        return Cached(parseBloatList(fallback()), false)
+    /**
+     * The cached list, or null when there is none: never downloaded, unreadable, or converted from the
+     * Android Debloat List archive, which Cana no longer reads and downloads again in its place.
+     */
+    fun load(): JSONObject? {
+        if (!file.isFile) return null
+        val data = try { parseBloatList(file.readText()) } catch (_: Exception) { return null }
+        val converted = data.keys().asSequence().any { data.optJSONObject(it)?.opt("source") == CONVERTED_ARCHIVE_SOURCE }
+        return data.takeUnless { converted }
     }
 
     fun refresh(client: BloatListClient, url: String, etag: String): Updated {
         val current = load()
-        val response = client.fetch(url, if (current.fromCache) etag else "")
+        val response = client.fetch(url, if (current != null) etag else "")
         val data = response.data
-        if (data == null) {
-            check(current.fromCache) { "Server returned 304 without a valid cached list" }
-            return Updated(current.data, response.etag)
-        }
+            ?: return Updated(checkNotNull(current) { "Server returned 304 without a valid cached list" }, response.etag)
         file.parentFile?.mkdirs()
         val temporary = File(file.path + ".tmp")
         try {

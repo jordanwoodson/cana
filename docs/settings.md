@@ -6,14 +6,16 @@ description: Configure recommendations, reviewed actions, and appearance.
 
 ## Recommendations and custom sources
 
-Cana shows cached or bundled app recommendations first. **Auto-update Bloat List**
+Cana shows the downloaded app recommendations first; it downloads the list on first start. **Auto-update Bloat List**
 refreshes the recommendations in the background when enabled. Community risk
 labels are guidance; they do not guarantee that removal is safe on every device.
 
 To change a custom list URL, edit it and press **Save**. The address must use HTTPS
 or HTTP and contain a host. Cancel leaves the stored source and cache settings
 unchanged. A custom list may add a `source` string to each package, for example when
-it merges several upstream lists; Cana shows it on the app's details page. Downloads contact the selected source; see the [privacy policy](https://github.com/jordanwoodson/cana/blob/roadmap/privacy_policy.md).
+it merges several upstream lists; Cana shows it on the app's details page. The list must be
+JSON in the Universal Android Debloater format; zip archives such as the Android Debloat List
+release are not supported. Downloads contact the selected source; see the [privacy policy](https://github.com/jordanwoodson/cana/blob/roadmap/privacy_policy.md).
 
 ## Reviewed actions
 

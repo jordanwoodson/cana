@@ -7,7 +7,7 @@ const val DEFAULT_BLOAT_URL =
 const val DEFAULT_BLOAT_COMMITS_URL =
     "https://api.github.com/repos/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commits?path=resources%2Fassets%2Fuad_lists.json"
 
-/** The upstream Android Debloat List archive that the bundled offline copy is built from. */
+/** The Android Debloat List archive, an earlier Cana default. Cana reads JSON lists only and no longer reads it. */
 const val ANDROID_DEBLOAT_LIST_URL =
     "https://codeload.github.com/MuntashirAkon/android-debloat-list/zip/refs/heads/master"
 
