@@ -79,7 +79,6 @@ class CanaServices private constructor(context: Context) {
     val trackers: TrackerRepository = TrackerRepository(appContext, settings, onSourceChanged = {
         scope.launch { trackerScans.invalidate() }
     })
-    val components = ComponentRepository(trackers)
     val trackerScans = TrackerScanRepository(appContext, scope, trackers::load)
     val desiredPrivacy = PrivacyStore(privacyData)
     val journal = OperationJournal(appContext, history)

@@ -1,8 +1,6 @@
 package io.github.samolego.canta.ops
 
-import android.content.ComponentName
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,16 +13,11 @@ import org.junit.Test
 import rikka.shizuku.Shizuku
 
 class ActionCapabilityDeviceTest {
-    @Test fun shellActionsAndComponentRestrictionsAreVerifiedPerProfile() = runBlocking {
+    @Test fun shellActionsAreVerifiedPerProfile() = runBlocking {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         withTimeout(30_000) { while (!Shizuku.pingBinder()) delay(100) }
         val services = CanaServices.getInstance()
         val pkg = "io.github.jordanwoodson.cana.fixture"
-        val system = "com.android.printspooler"
-        val componentInfo = Packages.getPackageInfo(system, PackageManager.GET_SERVICES, 0)!!.services!!.first()
-        val restrictedComponent = ComponentName(system, componentInfo.name)
-        val component = ComponentName(pkg, "com.google.android.gms.measurement.FixtureService")
-        assertEquals(0, Packages.getPackageInfo(system, 0, 0)!!.applicationInfo!!.flags and ApplicationInfo.FLAG_DEBUGGABLE)
         suspend fun exec(vararg args: String) {
             val result = services.shell.exec(args.toList())
             assertTrue("${args.toList()}: ${result.message}", result.success)
@@ -38,13 +31,7 @@ class ActionCapabilityDeviceTest {
             assertTrue(services.packageOps.reinstall(pkg, other).success)
             val original = Packages.applicationEnabledSetting(pkg, selected)
             val peer = Packages.applicationEnabledSetting(pkg, other)
-            val componentOriginal = Packages.componentEnabledSetting(component, selected)
-            val componentPeer = Packages.componentEnabledSetting(component, other)
             try {
-                val restrictedBefore = Packages.componentEnabledSetting(restrictedComponent, selected)
-                val rejected = services.shell.exec(listOf("pm", "disable", "--user", "$selected", restrictedComponent.flattenToString()))
-                assertFalse("Android 15 shell must refuse non-test component changes", rejected.success)
-                assertEquals(restrictedBefore, Packages.componentEnabledSetting(restrictedComponent, selected))
                 exec("pm", "disable-user", "--user", "$selected", pkg)
                 assertEquals(3, Packages.applicationEnabledSetting(pkg, selected))
                 assertEquals(peer, Packages.applicationEnabledSetting(pkg, other))
@@ -53,9 +40,6 @@ class ActionCapabilityDeviceTest {
                 assertNotEquals(0, Packages.getPackageInfo(pkg, 0, selected)!!.applicationInfo!!.flags and ApplicationInfo.FLAG_SUSPENDED)
                 assertEquals(0, Packages.getPackageInfo(pkg, 0, other)!!.applicationInfo!!.flags and ApplicationInfo.FLAG_SUSPENDED)
                 exec("pm", "unsuspend", "--user", "$selected", pkg)
-                exec("pm", "disable", "--user", "$selected", component.flattenToString())
-                assertEquals(2, Packages.componentEnabledSetting(component, selected))
-                assertEquals(componentPeer, Packages.componentEnabledSetting(component, other))
                 adb("run-as $pkg --user $selected mkdir -p files")
                 adb("run-as $pkg --user $selected touch files/cana-retained")
                 assertTrue(adb("run-as $pkg --user $selected ls files").contains("cana-retained"))
@@ -66,7 +50,6 @@ class ActionCapabilityDeviceTest {
             } finally {
                 exec("pm", "unsuspend", "--user", "$selected", pkg)
                 exec("pm", if (original == 0) "default-state" else "enable", "--user", "$selected", pkg)
-                exec("pm", if (componentOriginal == 0) "default-state" else "enable", "--user", "$selected", component.flattenToString())
                 services.packageOps.reinstall(pkg, selected)
             }
         }

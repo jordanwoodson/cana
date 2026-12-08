@@ -35,3 +35,9 @@
   added: apps-removed_phone.png
   added: apps-removed_unfolded.png
 
+2026-12-08T00:27Z  Claude Code (676c53a)
+  why: Components tab removed from app details
+  changed: app-details_cover.png
+  changed: app-details_phone.png
+  changed: app-details_unfolded.png
+

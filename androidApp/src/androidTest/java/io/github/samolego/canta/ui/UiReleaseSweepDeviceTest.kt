@@ -200,8 +200,6 @@ class UiReleaseSweepDeviceTest {
                 capture("09b-app-overview-bottom")
                 text(Res.string.privacy).performClick()
                 capture("10-app-privacy")
-                text(Res.string.components).performClick()
-                capture("11-app-components")
                 description(Res.string.back).performClick()
             }
 

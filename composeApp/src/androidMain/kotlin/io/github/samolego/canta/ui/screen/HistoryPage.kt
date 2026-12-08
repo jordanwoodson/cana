@@ -282,8 +282,6 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
             Text(stringResource(Res.string.undo_batch_description))
             records.forEach { record ->
                 Text("${record.packageName} · " + actionLabel(record.action) + " · " + profileName(record.userId))
-                if (record.action == "component") runCatching { SnapshotState.read(record.previousState).optString("component") }.getOrNull()
-                    ?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 RestoreScript.plan(record).notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             warnings.forEach { Text("${it.kind}: ${it.detail}") }

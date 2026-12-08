@@ -4,7 +4,6 @@ import io.github.samolego.canta.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import android.content.IntentSender
 import android.content.Context
-import android.content.ComponentName
 import android.content.pm.ApplicationInfo
 import android.content.pm.IPackageInstaller
 import android.content.pm.PackageInfo
@@ -116,25 +115,11 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
         verified(result, actual == suspended)
     }
 
-    suspend fun setComponentEnabled(component: ComponentName, userId: Int, enabled: Boolean,
-        approvedWarnings: Set<String> = emptySet(), batchId: String = UUID.randomUUID().toString(),
-    ): OperationResult = recorded(component.packageName, userId, "component", batchId,
-        intendedState = JSONObject().put("component", component.flattenToString()).put("enabledSetting", if (enabled) 1 else 2).toString(),
-        snapshotter = { info, user -> componentSnapshot(info, user, component) }) { before ->
-        check(Shizuku.getUid() != 2000 || (before?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_TEST_ONLY != 0) {
-            getString(Res.string.component_requires_root)
-        }
-        if (!enabled) safety.requireAllowed(component.packageName, userId, approvedWarnings)
-        else safety.requireUnprotected(component.packageName, userId)
-        val result = shell.exec(listOf("pm", if (enabled) "enable" else "disable", "--user", "$userId", component.flattenToString()))
-        verified(result, ShizukuPackageInstallerUtils.componentEnabledSetting(component, userId) == if (enabled) 1 else 2)
-    }
-
     /** Undo uses the recorded target/user, restores exact prior values, and is journaled itself. */
     suspend fun undo(record: OperationRecord, batchId: String = UUID.randomUUID().toString(),
         approvedWarnings: Set<String> = emptySet(),
     ): OperationResult {
-        if (record.action !in setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates", "disable", "enable", "suspend", "unsuspend", "component")) {
+        if (record.action !in setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates", "disable", "enable", "suspend", "unsuspend")) {
             return OperationResult(false, getString(Res.string.undo_unsupported))
         }
         val known = history.records.first()
@@ -143,20 +128,17 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
             return OperationResult(true, getString(Res.string.operation_skipped), skipped = true)
         }
         val prior = runCatching { SnapshotState.read(record.previousState) }.getOrDefault(JSONObject())
-        val component = prior.optString("component").takeIf { it.isNotBlank() }?.let(ComponentName::unflattenFromString)
         val keys = when (record.action) {
-            "disable", "enable", "component" -> listOf("enabledSetting")
+            "disable", "enable" -> listOf("enabledSetting")
             "suspend", "unsuspend" -> listOf("suspended")
             "uninstall", "uninstall_keep_data", "reinstall", "remove_updates" -> listOf("installed", "enabledSetting")
             else -> emptyList()
         }
         val intended = JSONObject().apply {
             keys.filter { prior.has(it) }.forEach { put(it, prior.get(it)) }
-            if (component != null) put("component", component.flattenToString())
         }.toString()
         return recorded(record.packageName, record.userId, record.action, batchId, undoOf = record.id,
-            intendedState = intended,
-            snapshotter = { info, user -> if (component != null) componentSnapshot(info, user, component) else snapshot(info, user) }) {
+            intendedState = intended) {
             val plan = RestoreScript.plan(record)
             // A removed update payload needs a manual APK reinstall, not another shell mutation.
             if (record.action == "remove_updates" && plan.commands.isEmpty() &&
@@ -178,8 +160,7 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
                     ShellResult(if (removed.success) 0 else 1, "", removed.message.orEmpty())
                 } else shell.exec(command)
             }
-            val after = JSONObject(if (component != null) componentSnapshot(getPackageInfo(record.packageName, record.userId), record.userId, component)
-                else snapshot(getPackageInfo(record.packageName, record.userId), record.userId))
+            val after = JSONObject(snapshot(getPackageInfo(record.packageName, record.userId), record.userId))
             val matches = keys.isNotEmpty() && keys.filter { prior.has(it) }.all { prior.get(it) == after.opt(it) }
             val recovered = results.all { it.success } && matches
             val success = recovered && plan.notes.isEmpty()
@@ -189,10 +170,6 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
             }, recoveryComplete = recovered)
         }
     }
-
-    private fun componentSnapshot(info: PackageInfo?, userId: Int, component: ComponentName): String =
-        JSONObject(snapshot(info, userId)).put("component", component.flattenToString())
-            .put("enabledSetting", ShizukuPackageInstallerUtils.componentEnabledSetting(component, userId)).toString()
 
     private suspend fun verified(result: ShellResult, applied: Boolean): OperationResult =
         OperationResult(result.success && applied, if (!result.success) result.message
@@ -276,9 +253,7 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
             PendingPackageRecovery.handles(it.action) }) {
             val after = runCatching {
                 val previous = SnapshotState.read(record.previousState)
-                val component = previous.optString("component").takeIf { it.isNotBlank() }?.let(ComponentName::unflattenFromString)
-                val info = getPackageInfo(record.packageName, record.userId)
-                val current = if (component != null) componentSnapshot(info, record.userId, component) else snapshot(info, record.userId)
+                val current = snapshot(getPackageInfo(record.packageName, record.userId), record.userId)
                 previous.optJSONObject("otherProfiles")?.let { peers ->
                     snapshotWithPeers(current, record.packageName, peers.keys().asSequence().map { it.toInt() }.toList())
                 } ?: current

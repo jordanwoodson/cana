@@ -6,7 +6,7 @@ import io.github.samolego.canta.util.PackageInstallerResult
 /** Read-only settlement. A live request is never settled just because an interim state looks final. */
 internal object PendingPackageRecovery {
     private val installerActions = setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates")
-    private val profileActions = setOf("disable", "enable", "suspend", "unsuspend", "component")
+    private val profileActions = setOf("disable", "enable", "suspend", "unsuspend")
     fun handles(action: String) = action in installerActions || action in profileActions
 
     fun conflicts(record: OperationRecord, packageName: String, userId: Int, action: String): Boolean =
@@ -31,7 +31,7 @@ internal object PendingPackageRecovery {
             val peersAfter = state.optJSONObject("otherProfiles") ?: return null
             if (!SnapshotState.equal(peersBefore, peersAfter)) return if (terminal != null) false else null
         }
-        if (record.action in setOf("enable", "disable", "suspend", "unsuspend", "component") &&
+        if (record.action in setOf("enable", "disable", "suspend", "unsuspend") &&
             before.optBoolean("installed") && !state.optBoolean("installed")) {
             return if (terminal != null) false else null
         }

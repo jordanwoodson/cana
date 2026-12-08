@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.ops.*
 import io.github.samolego.canta.ops.ActionChoices
 import io.github.samolego.canta.ui.component.*
@@ -49,8 +48,6 @@ import io.github.samolego.canta.ui.viewmodel.PackageAction
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.openWebLink
 import io.github.samolego.canta.util.apps.UserProfile
-import io.github.samolego.canta.util.shizuku.ShizukuPermission
-import io.github.samolego.canta.util.shizuku.AuthorizationState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -67,8 +64,6 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
     var showRiskInfo by remember { mutableStateOf(false) }
     var showSizeInfo by remember { mutableStateOf(false) }
     var moreActions by remember { mutableStateOf(false) }
-    var connect by remember { mutableStateOf(false) }
-    val authorization by ShizukuPermission.state.collectAsStateWithLifecycle()
     val state = services.inventory.state(target.userId)
     val app = state.apps.find { it.packageName == target.packageName }
     LaunchedEffect(target) { if (!state.loaded || state.stale) services.inventory.snapshot(target.userId) }
@@ -80,7 +75,7 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
-                listOf(Res.string.app_overview, Res.string.privacy, Res.string.components).forEachIndexed { index, label ->
+                listOf(Res.string.app_overview, Res.string.privacy).forEachIndexed { index, label ->
                     Tab(tab == index, onClick = { tab = index }, text = { Text(stringResource(label), maxLines = 1) })
                 }
             }
@@ -91,7 +86,7 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
                     Text(stringResource(Res.string.app_target_unavailable))
                     TextButton(onClick = { scope.launch { services.inventory.snapshot(target.userId) } }) { Text(stringResource(Res.string.inventory_retry)) }
                 }
-                tab == 0 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                else -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,
                         shape = MaterialTheme.shapes.large) {
@@ -257,16 +252,9 @@ fun AppDetailPage(target: AppTarget, onNavigateBack: () -> Unit, onAction: (Pack
                         } })
                     message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
-                app.isUninstalled -> Text(stringResource(Res.string.app_removed_sections), Modifier.padding(24.dp))
-                authorization != AuthorizationState.GRANTED -> Column(Modifier.padding(24.dp)) {
-                    Text(stringResource(Res.string.inventory_disconnected))
-                    TextButton(onClick = { connect = true }) { Text(stringResource(Res.string.privacy_connect)) }
-                }
-                else -> Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) { io.github.samolego.canta.ui.dialog.ComponentsDialog(target.packageName, target.userId, embedded = true, onDismiss = { tab = 0 }) }
             }
         }
     }
-    if (connect) io.github.samolego.canta.ui.dialog.ShizukuRequirementDialog { connect = false }
     if (showRiskInfo) io.github.samolego.canta.ui.dialog.ExplainBadgesDialog { showRiskInfo = false }
     if (showSizeInfo) AlertDialog(onDismissRequest = { showSizeInfo = false },
         title = { Text(stringResource(Res.string.app_apk_size_details)) },

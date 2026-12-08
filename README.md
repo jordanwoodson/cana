@@ -64,14 +64,13 @@ Android would also change a linked profile.
 * Durable history, Undo last batch, and a PC restore script exported from History or Logs.
 * Per-profile runtime permissions, background restrictions, metered data restrictions and
   Android 14+ network blocks, with current state and revert controls.
-* Recommendations from Canta's default Universal Android Debloater list (the Android Debloat List is bundled as the offline fallback), removal warnings, replacement apps, all list categories, tracker component inspection, privacy presets,
+* Recommendations from Canta's default Universal Android Debloater list (the Android Debloat List is bundled as the offline fallback), removal warnings, replacement apps, all list categories, privacy presets,
   OTA change review, APK-size sorting, and last-used sorting in Cana's own profile.
 * Exact preflight plans, persistent batch progress and stop controls, hidden-selection review,
   grouped History, and dedicated app details.
 * A privacy dashboard, selected-permission controls, and reviewed preset import diffs.
 
-Android 15 shell-backed Shizuku cannot modify ordinary apps' components; those controls explain
-why they are unavailable. Metered and network blocks are saved and reapplied when Shizuku returns
+Metered and network blocks are saved and reapplied when Shizuku returns
 after reboot; they are not guaranteed to remain active during startup. Usage statistics for other
 profiles are hidden when Android provides no supported query. Undo cannot recover deleted app data
 or an APK Android has completely removed. See the [roadmap report](docs/roadmap/release-report.md)

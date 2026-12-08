@@ -83,7 +83,6 @@
     <string name="restore_export">Export recovery script</string>
     <string name="restore_export_saved">Recovery script saved. Review its manual steps before running it over adb.</string>
     <string name="restore_export_failed">Could not export recovery script: %1$s</string>
-    <string name="component_requires_root">Android restricts component changes in this app. Root-backed Shizuku is required; whole-app disable remains available.</string>
     <string name="disable_app">Disable</string>
     <string name="enable_app">Enable</string>
     <string name="suspend_app">Suspend</string>
@@ -92,10 +91,6 @@
     <string name="undo_action">Undo</string>
     <string name="unsafe_uninstall_blocked">Removing Unsafe apps is blocked. Keep this app installed and enabled.</string>
     <string name="components">Components</string>
-    <string name="component_activity">Activity</string>
-    <string name="component_service">Service</string>
-    <string name="component_receiver">Receiver</string>
-    <string name="component_provider">Provider</string>
     <string name="tracker_match_description">Signature matches identify possible tracker components. They do not prove data collection, and no matches do not prove an app is free of tracking.</string>
     <string name="tracker_attribution">Bundled signatures contain Exodus Privacy database information under ODbL 1.0; individual contents under DbCL 1.0. Verified: October 1, 2026.</string>
     <string name="tracker_active_source">Active source: %1$s</string>

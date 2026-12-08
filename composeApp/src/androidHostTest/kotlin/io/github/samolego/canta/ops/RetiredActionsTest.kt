@@ -11,7 +11,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.nio.file.Files
 
-/** History written by the removed Device settings page and WRITE_SECURE_SETTINGS self-grant. */
+/** History written by removed features: the Device settings page, the WRITE_SECURE_SETTINGS self-grant and the Components tab. */
 class RetiredActionsTest {
     // Exactly what the Device settings page stored for a captive-portal change and a Data Saver change.
     private val captivePortal = OperationRecord(id = "portal", batchId = "portal-batch", timestampMs = 2L, userId = 0,
@@ -27,6 +27,12 @@ class RetiredActionsTest {
     private val secureGrant = OperationRecord(id = "grant", batchId = "grant-batch", timestampMs = 1L, userId = 0,
         packageName = "io.github.jordanwoodson.cana", action = "self_grant_secure_settings", completed = true, success = true,
         changed = true, previousState = "{\"granted\":false}", afterState = "{\"granted\":true}")
+    // Exactly what the Components tab stored when it disabled a tracker service.
+    private val component = OperationRecord(id = "component", batchId = "component-batch", timestampMs = 4L, userId = 10,
+        packageName = "test.app", action = "component", completed = true, success = true, changed = true, resultMessage = "Applied",
+        previousState = "{\"installed\":true,\"enabledSetting\":0,\"component\":\"test.app/.Tracker\"}",
+        intendedState = "{\"component\":\"test.app/.Tracker\",\"enabledSetting\":2}",
+        afterState = "{\"installed\":true,\"component\":\"test.app/.Tracker\",\"enabledSetting\":2}")
 
     @Test fun oldDeviceSettingsRecordsStillLoadAndProduceTheirRestoreCommands() = runBlocking {
         val dir = Files.createTempDirectory("cana-retired").toFile()
@@ -65,5 +71,31 @@ class RetiredActionsTest {
         assertEquals(listOf(captivePortal), ManagementPolicy.lastBatch(records))
         assertEquals(setOf("package-batch"), ManagementPolicy.undoableBatchIds(records, plans, null))
         assertTrue("system" in ManagementPolicy.retiredActions)
+    }
+
+    @Test fun oldComponentRecordsStillLoadAndRestoreTheComponent() = runBlocking {
+        val dir = Files.createTempDirectory("cana-retired").toFile()
+        try {
+            val file = dir.resolve("history.pb")
+            HistoryStore(testStore(HistorySerializer, produceFile = { file })).append(component)
+            val records = HistoryStore(testStore(HistorySerializer, produceFile = { file })).records.first()
+            assertEquals(listOf("component"), records.map { it.id })
+            val plan = RestoreScript.plan(records.single())
+            assertTrue(plan.notes.toString(), plan.notes.isEmpty())
+            assertEquals(listOf(listOf("pm", "default-state", "--user", "10", "test.app/.Tracker")), plan.commands)
+            assertTrue(RestoreScript.generate(records).contains("run 'pm' 'default-state' '--user' '10' 'test.app/.Tracker'"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun lastComponentBatchIsRefusedForUndoAndNoLongerRecoveredAsPending() {
+        val disable = OperationRecord(id = "disable", batchId = "package-batch", userId = 0, packageName = "test.app",
+            action = "disable", previousState = "{\"enabledSetting\":0}", completed = true, success = true, changed = true)
+        val records = listOf(disable, component)
+        val plans = listOf(PlannedBatch(id = "package-batch", completed = true), PlannedBatch(id = "component-batch", completed = true))
+        assertEquals(listOf(component), ManagementPolicy.lastBatch(records))
+        assertEquals(setOf("package-batch"), ManagementPolicy.undoableBatchIds(records, plans, null))
+        assertTrue("component" in ManagementPolicy.retiredActions)
+        // A component change left pending by an older Cana is closed as interrupted, not settled as a package change.
+        assertFalse(PendingPackageRecovery.handles("component"))
     }
 }

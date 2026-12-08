@@ -2,5 +2,4 @@
 <!-- Cana's own strings, in English only (not part of upstream's Crowdin project). -->
 <resources>
     <string name="close_search">Close search</string>
-    <string name="components_load_failed">Could not load components. Try again.</string>
 </resources>

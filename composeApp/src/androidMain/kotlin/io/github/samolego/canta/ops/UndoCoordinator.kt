@@ -14,7 +14,7 @@ class UndoCoordinator(private val history: HistoryStore, private val packages: P
         val captured = records.toList()
         val approvals = approved.mapValues { it.value.toSet() }
         val execute: suspend (OperationRecord, String) -> OperationResult = { record, batch ->
-            // Old Device settings changes are no longer undone in Cana; the restore script still restores them.
+            // Old Device settings and component changes are no longer undone in Cana; the restore script still restores them.
             val result = if (record.action in ManagementPolicy.retiredActions) OperationResult(false, getString(Res.string.undo_unsupported))
                 else if (record.action in PrivacyAction.entries.map { it.key }) privacy.undo(record, batch, approvals[record.userId].orEmpty())
                 else packages.undo(record, batch, approvals[record.userId].orEmpty())

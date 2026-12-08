@@ -12,9 +12,9 @@ class PendingPackageRecoveryTest {
         fun conflicts(previous: String, next: String, user: Int) =
             PendingPackageRecovery.conflicts(removal(previous), "test.app", user, next)
         assertFalse(conflicts("network", "uninstall", 10))
-        assertTrue(conflicts("component", "disable", 10))
-        assertFalse(conflicts("component", "disable", 0))
-        assertTrue(conflicts("component", "remove_updates", 0))
+        assertTrue(conflicts("disable", "enable", 10))
+        assertFalse(conflicts("disable", "enable", 0))
+        assertTrue(conflicts("disable", "remove_updates", 0))
         assertTrue(conflicts("uninstall", "disable", 0))
         assertFalse(PendingPackageRecovery.conflicts(removal(), "different.app", 10, "uninstall"))
     }
@@ -73,11 +73,6 @@ class PendingPackageRecoveryTest {
     @Test fun undoReconcilesItsCapturedGoalInsteadOfOriginalActionVerb() {
         val undo = removal("enable").copy(undoOf = "original", previousState = "{\"enabledSetting\":1}", intendedState = "{\"enabledSetting\":3}")
         assertEquals(true, PendingPackageRecovery.settle(undo, "{\"enabledSetting\":3}", null, false))
-    }
-    @Test fun componentRecoveryChecksBothTargetAndEnabledSetting() {
-        val component = removal("component").copy(intendedState = "{\"component\":\"test.app/.Tracker\",\"enabledSetting\":2}")
-        assertEquals(true, PendingPackageRecovery.settle(component, "{\"installed\":true,\"component\":\"test.app/.Tracker\",\"enabledSetting\":2}", null, false))
-        assertNull(PendingPackageRecovery.settle(component, "{\"installed\":true,\"component\":\"test.app/.Other\",\"enabledSetting\":2}", null, false))
     }
     @Test fun preflightSettlementDoesNotCreateARecoveryObligation() {
         val record = removal().copy(previousState = "{}")
