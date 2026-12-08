@@ -4,7 +4,14 @@ import io.github.samolego.canta.CanaPackage
 import io.github.samolego.canta.data.proto.OperationRecord
 import org.json.JSONObject
 
-data class RestorePlan(val commands: List<List<String>>, val notes: List<String> = emptyList())
+data class RestorePlan(val commands: List<List<String>>, val notes: List<String> = emptyList()) {
+    /** True when undoing takes an app away again; only then does the undo need the safety check and its list. */
+    val removes: Boolean get() = commands.any { it.getOrNull(1) in REMOVING_VERBS }
+
+    companion object {
+        val REMOVING_VERBS = setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend")
+    }
+}
 
 object RestoreScript {
     fun quote(value: String): String = "'" + value.replace("'", "'\"'\"'") + "'"
@@ -113,7 +120,7 @@ object RestoreScript {
             notes += "Removed update APK files for $pkg cannot be restored automatically. Reinstall the previous update APK if needed."
         }
         val essential = SafetyPolicy.protectedPackages(CanaPackage.name)
-        if (pkg in essential && commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in setOf("uninstall", "disable", "disable-user", "disable-until-used", "suspend") }) {
+        if (pkg in essential && commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in RestorePlan.REMOVING_VERBS }) {
             RestorePlan(emptyList(), notes + "Refused a destructive recovery action on essential package $pkg.")
         } else RestorePlan(commands, notes)
     } catch (e: Exception) {

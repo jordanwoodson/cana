@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.IBinder
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.util.RemovalRecommendation
+import io.github.samolego.canta.util.BloatData
 import io.github.samolego.canta.util.BloatListRepository
+import io.github.samolego.canta.util.BloatListUnavailableException
 import io.github.samolego.canta.util.shizuku.ShizukuPackageInstallerUtils
 import io.github.samolego.canta.util.shizuku.ShizukuUserUtils
 import kotlinx.coroutines.CancellationException
@@ -29,11 +31,17 @@ class SafetyInspector(context: Context, private val shell: ShellRunner, private 
 
     private val lists = BloatListRepository(context, settingsStore)
 
-    suspend fun inspect(names: List<String>, userId: Int, removing: Boolean = false): Map<String, SafetyAssessment> = withContext(Dispatchers.IO) {
+    /**
+     * [restoring] is for actions that bring an app back (enable, unsuspend). They may run without a
+     * debloat list, so getting an app back never depends on a download; every other action fails
+     * without one.
+     */
+    suspend fun inspect(names: List<String>, userId: Int, removing: Boolean = false, restoring: Boolean = false,
+    ): Map<String, SafetyAssessment> = withContext(Dispatchers.IO) {
         if (names.all { it in alwaysProtected }) return@withContext names.associateWith { SafetyAssessment(protected = true) }
         try {
             val settings = settingsStore.snapshot()
-            val metadata = lists.guidance(settings.bloatListUrl)
+            val metadata = guidance(removing, restoring)
             val snapshot = querySnapshot(userId)
             val allowUnsafe = settings.allowUnsafeUninstalls
             names.associateWith { name ->
@@ -49,6 +57,11 @@ class SafetyInspector(context: Context, private val shell: ShellRunner, private 
                 error = getString(Res.string.safety_query_failed, (e.cause ?: e).message.orEmpty())) }
         }
     }
+
+    /** The debloat list an action is checked against; without one only a restoring action goes ahead. */
+    internal suspend fun guidance(removing: Boolean, restoring: Boolean): Map<String, BloatData> = try {
+        lists.guidance(settingsStore.snapshot().bloatListUrl)
+    } catch (e: BloatListUnavailableException) { if (restoring && !removing) emptyMap() else throw e }
 
     private suspend fun querySnapshot(userId: Int): SafetySnapshot {
         val profile = ShizukuUserUtils.getUsers().firstOrNull { it.id == userId }
@@ -96,8 +109,9 @@ class SafetyInspector(context: Context, private val shell: ShellRunner, private 
         }
     }
 
+    /** For actions that bring an app back; see [inspect]. */
     suspend fun requireUnprotected(name: String, userId: Int) {
-        val report = inspect(listOf(name), userId).getValue(name)
+        val report = inspect(listOf(name), userId, restoring = true).getValue(name)
         check(!report.protected && report.error == null) { report.error ?: getString(Res.string.safety_protected, name) }
     }
 

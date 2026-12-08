@@ -10,9 +10,6 @@ import java.net.URL
 
 internal const val MAX_BLOAT_LIST_BYTES = 10 * 1024 * 1024
 
-/** Earlier Cana versions converted the Android Debloat List archive and cached it with this source. */
-private const val CONVERTED_ARCHIVE_SOURCE = "Android Debloat List (MuntashirAkon)"
-
 internal class BloatListClient(
     private val connectTimeoutMs: Int = 10_000,
     private val readTimeoutMs: Int = 15_000,
@@ -71,14 +68,13 @@ internal class BloatListCache(private val file: File) {
     data class Updated(val data: JSONObject, val etag: String)
 
     /**
-     * The cached list, or null when there is none: never downloaded, unreadable, or converted from the
-     * Android Debloat List archive, which Cana no longer reads and downloads again in its place.
+     * The cached list, or null when it was never downloaded or is unreadable. A list that earlier
+     * versions converted from the Android Debloat List archive is in the same format and stays in use
+     * until a download replaces it.
      */
     fun load(): JSONObject? {
         if (!file.isFile) return null
-        val data = try { parseBloatList(file.readText()) } catch (_: Exception) { return null }
-        val converted = data.keys().asSequence().any { data.optJSONObject(it)?.opt("source") == CONVERTED_ARCHIVE_SOURCE }
-        return data.takeUnless { converted }
+        return try { parseBloatList(file.readText()) } catch (_: Exception) { null }
     }
 
     fun refresh(client: BloatListClient, url: String, etag: String): Updated {

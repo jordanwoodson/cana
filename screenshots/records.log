@@ -83,3 +83,8 @@
   changed: welcome-shizuku-stopped_phone.png
   changed: welcome_unfolded.png
 
+2026-12-08T01:37Z  Claude Code (bec97e4)
+  why: With no debloat list, removed apps stay listed (unrated) on the Removed tab under the error banner so they can be restored; apps-error now counts them, apps-error-removed is new
+  changed: apps-error_phone.png
+  added: apps-error-removed_phone.png
+

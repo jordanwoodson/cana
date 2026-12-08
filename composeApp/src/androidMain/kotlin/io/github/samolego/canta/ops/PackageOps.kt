@@ -148,7 +148,7 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
                 return@recorded OperationResult(false, plan.notes.joinToString("\n"), recoveryComplete = true)
             }
             check(plan.commands.isNotEmpty()) { plan.notes.joinToString("\n").ifBlank { getString(Res.string.operation_not_applied) } }
-            if (plan.commands.any { it.getOrNull(1) in setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend") }) {
+            if (plan.removes) {
                 safety.requireAllowed(record.packageName, record.userId, approvedWarnings,
                     removing = plan.commands.any { it.getOrNull(1) == "uninstall" })
             }

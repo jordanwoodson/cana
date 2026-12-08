@@ -113,7 +113,7 @@ fun AppList(
                     ) { Text(stringResource(Res.string.remove_updates)) }
                 }
             }
-            if (appListModel.loadError != null && appListModel.allApps.isNotEmpty()) {
+            if (appListModel.loadError != null && appList.isNotEmpty()) {
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 CanaBanner(Icons.Default.Warning, stringResource(Res.string.inventory_unavailable), StatusTone.ERROR,
                     modifier = Modifier.padding(horizontal = 16.dp)) {

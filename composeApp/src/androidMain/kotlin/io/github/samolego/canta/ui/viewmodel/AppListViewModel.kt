@@ -61,7 +61,7 @@ class AppListViewModel(
 
     suspend fun inspectSafety(request: PackageActionRequest) =
         CanaServices.getInstance().safety.inspect(request.apps.map { it.packageName }, request.userId,
-            removing = request.action in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA))
+            removing = request.action.removes, restoring = request.action.restores)
 
     suspend fun processRequest(
         context: Context,
@@ -218,6 +218,12 @@ enum class PackageAction(val label: StringResource) {
     UNINSTALL(Res.string.uninstall), REINSTALL(Res.string.reinstall), REMOVE_UPDATES(Res.string.remove_updates),
     DISABLE(Res.string.disable_app), ENABLE(Res.string.enable_app),
     UNSUSPEND(Res.string.unsuspend_app), UNINSTALL_KEEP_DATA(Res.string.uninstall_keep_data),
+    ;
+
+    val removes: Boolean get() = this == UNINSTALL || this == UNINSTALL_KEEP_DATA
+
+    /** Brings an app back, so it goes ahead without a debloat list (see SafetyInspector.inspect). */
+    val restores: Boolean get() = this == REINSTALL || this == ENABLE || this == UNSUSPEND
 }
 
 data class PackageActionRequest(

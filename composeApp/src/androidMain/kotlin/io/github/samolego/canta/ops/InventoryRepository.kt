@@ -70,7 +70,8 @@ class InventoryRepository(
                 packages.map { app -> app.copy(
                     lastUsed = if (usage == null || app.isUninstalled) null else usage[app.packageName] ?: 0L) } to (usage != null)
             }
-            // Until the first download there is no list: show no apps rather than unrated ones.
+            // Until the first download there is no list. Installed apps are not shown unrated, but removed
+            // apps are, so they can be restored without a download.
             val cached = withContext(Dispatchers.IO) { bloatList.cached()?.let { parseMetadata(it) } }
             if (cached != null) {
                 val decorated = withContext(Dispatchers.IO) { apps.map { it.copy(bloatData = cached[it.packageName]) } }
@@ -78,8 +79,15 @@ class InventoryRepository(
                     stale = refreshMetadata, usageAvailable = usageAvailable) }
                 if (!refreshMetadata) return@withContext
             }
-            val metadata = withContext(Dispatchers.IO) {
-                parseMetadata(metadataLoader?.invoke(context, forceMetadata) ?: bloatList.load(forceMetadata))
+            val metadata = try {
+                withContext(Dispatchers.IO) {
+                    parseMetadata(metadataLoader?.invoke(context, forceMetadata) ?: bloatList.load(forceMetadata))
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (cached == null) publish { it.copy(apps = apps.filter { app -> app.isUninstalled }, loaded = true,
+                    usageAvailable = usageAvailable) }
+                throw e
             }
             val currentApps = if (cached != null) state(userId).apps else apps
             val decorated = withContext(Dispatchers.IO) {

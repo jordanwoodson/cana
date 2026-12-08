@@ -244,9 +244,7 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(records) {
         try {
-            val reports = records.filter { record -> RestoreScript.plan(record).commands.any {
-                it.getOrNull(1) in setOf("disable", "disable-user", "disable-until-used", "uninstall", "suspend")
-            } }.groupBy { it.userId }.mapValues { (user, entries) ->
+            val reports = records.filter { record -> RestoreScript.plan(record).removes }.groupBy { it.userId }.mapValues { (user, entries) ->
                 services.safety.inspect(entries.map { it.packageName }.distinct(), user, removing = true)
             }
             assessments = reports

@@ -41,6 +41,15 @@ class ScreenshotStatesTest : ScreenshotHarness(Device.Phone) {
         capture("apps-error")
     }
 
+    /** The same, on the Removed tab: removed apps are listed unrated, so they can still be restored. */
+    @Test fun appsErrorRemoved() {
+        launch(bloatList = false)
+        waitForText(str(Res.string.inventory_unavailable_title))
+        click("Removed · 4")
+        waitForText("Meta App Installer")
+        capture("apps-error-removed")
+    }
+
     @Test fun historyEmpty() {
         launch(history = false)
         openFromMenu(str(Res.string.history))

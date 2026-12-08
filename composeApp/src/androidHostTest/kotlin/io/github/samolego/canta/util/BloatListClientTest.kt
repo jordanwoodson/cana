@@ -34,7 +34,7 @@ class BloatListClientTest {
         }
     }
 
-    @Test fun missingCorruptAndConvertedCachesAreNoList() {
+    @Test fun missingAndCorruptCachesAreNoListButConvertedCachesAreKept() {
         val dir = Files.createTempDirectory("uad-test").toFile()
         try {
             val file = dir.resolve("list.json")
@@ -42,24 +42,31 @@ class BloatListClientTest {
             assertNull(cache.load())
             file.writeText("{broken")
             assertNull(cache.load())
-            // Earlier versions cached the Android Debloat List archive in this form; Cana downloads its list again.
+            // Earlier versions cached the Android Debloat List archive in this form; it stays in use.
             file.writeText(convertedArchive)
-            assertNull(cache.load())
+            assertTrue(cache.load()!!.has("com.example.browser"))
             file.writeText(downloaded)
             assertTrue(cache.load()!!.has("com.example"))
         } finally { dir.deleteRecursively() }
     }
 
-    @Test fun convertedArchiveCacheIsReplacedWithoutItsEtag() {
+    @Test fun convertedArchiveCacheIsKeptUntilAListDownloads() {
         MockWebServer().use { server ->
+            // The archive URL still serves a zip, which is not a list: the converted cache stays.
+            server.enqueue(MockResponse().setBody(okio.Buffer().write(byteArrayOf(0x50, 0x4b, 3, 4, 0, 0))))
             server.enqueue(MockResponse().setBody(downloaded).setHeader("ETag", "\"v2\""))
             val dir = Files.createTempDirectory("uad-test").toFile()
             try {
                 val file = dir.resolve("list.json").apply { writeText(convertedArchive) }
-                val updated = BloatListCache(file).refresh(BloatListClient(), server.url("/list").toString(), "\"adl-v1\"")
+                val cache = BloatListCache(file)
+                val url = server.url("/list").toString()
+                assertThrows(Exception::class.java) { cache.refresh(BloatListClient(), url, "\"adl-v1\"") }
+                assertTrue(cache.load()!!.has("com.example.browser"))
+                val updated = cache.refresh(BloatListClient(), url, "\"adl-v1\"")
                 assertTrue(updated.data.has("com.example"))
-                assertNull(server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
-                assertTrue(BloatListCache(file).load()!!.has("com.example"))
+                assertEquals("\"adl-v1\"", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
+                assertTrue(cache.load()!!.has("com.example"))
+                assertFalse(cache.load()!!.has("com.example.browser"))
             } finally { dir.deleteRecursively() }
         }
     }

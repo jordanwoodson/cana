@@ -10,6 +10,7 @@ import io.github.samolego.canta.data.bloat.BloatListSource
 import io.github.samolego.canta.util.BloatListRepository
 import io.github.samolego.canta.util.BloatListUnavailableException
 import io.github.samolego.canta.util.RemovalRecommendation
+import io.github.samolego.canta.screenshots.FixturePackageManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,11 +37,11 @@ import java.util.concurrent.TimeUnit
 /**
  * Cana bundles no debloat list. These cover the first start with and without a network, an update
  * that already has a list on disk, and a list that earlier versions converted from the Android
- * Debloat List archive.
+ * Debloat List archive. [REMOVED] is a system app removed for the user, as on the Removed tab.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [FixturePackageManager::class])
 class BloatListFirstStartTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val server = MockWebServer()
@@ -54,16 +55,18 @@ class BloatListFirstStartTest {
         url = server.url("/uad_lists.json").toString()
         settings = CantaSettings(FileAppStorage(File(context.filesDir, "datastore/app_settings.pb")))
         runBlocking { settings.setBloatListUrl(url) }
-        shadowOf(context.packageManager).installPackage(PackageInfo().apply {
-            packageName = APP
+        FixturePackageManager.removed = setOf(REMOVED)
+        for (name in listOf(APP, REMOVED)) shadowOf(context.packageManager).installPackage(PackageInfo().apply {
+            packageName = name
             applicationInfo = ApplicationInfo().apply {
-                packageName = APP
+                packageName = name
                 flags = ApplicationInfo.FLAG_INSTALLED or ApplicationInfo.FLAG_SYSTEM
             }
         })
     }
 
     @After fun tearDown() {
+        FixturePackageManager.removed = emptySet()
         server.shutdown()
         Dispatchers.resetMain()
     }
@@ -101,16 +104,19 @@ class BloatListFirstStartTest {
         assertEquals(RemovalRecommendation.RECOMMENDED, lists.guidance(url)[APP]?.removal)
     }
 
-    @Test fun firstStartOfflineShowsNoAppsThenRecoversOnRetry() = runBlocking {
+    @Test fun firstStartOfflineListsOnlyRemovedAppsThenRecoversOnRetry() = runBlocking {
         online(false)
         val lists = BloatListRepository(context, settings)
         val inventory = inventory(lists)
         inventory.refresh(0)
         val offline = inventory.state(0)
-        // The apps screen's "Apps unavailable" state: an error and no apps, not unrated ones.
+        // The Installed tab shows "Apps unavailable"; the Removed tab lists removed apps, unrated, so
+        // they can be restored without a download.
         assertNotNull(offline.error)
-        assertTrue(offline.apps.isEmpty())
-        assertFalse(offline.loaded)
+        assertTrue(offline.loaded)
+        assertEquals(listOf(REMOVED), offline.apps.map { it.packageName })
+        assertTrue(offline.apps.single().isUninstalled)
+        assertNull(offline.apps.single().bloatData)
         // Safety checks refuse to run without a list.
         assertThrows(BloatListUnavailableException::class.java) { runBlocking { lists.guidance(url) } }
 
@@ -120,6 +126,7 @@ class BloatListFirstStartTest {
         val recovered = inventory.state(0)
         assertNull(recovered.error)
         assertEquals(RemovalRecommendation.RECOMMENDED, rating(recovered))
+        assertTrue(recovered.apps.map { it.packageName }.containsAll(listOf(APP, REMOVED)))
         assertEquals(RemovalRecommendation.RECOMMENDED, lists.guidance(url)[APP]?.removal)
     }
 
@@ -149,18 +156,27 @@ class BloatListFirstStartTest {
         assertEquals(0, server.requestCount)
     }
 
-    @Test fun listConvertedFromTheArchiveIsDownloadedAgain() = runBlocking {
+    @Test fun listConvertedFromTheArchiveStaysInUseUntilADownloadReplacesIt() = runBlocking {
         cacheFile().writeText("""{"$APP":{"list":"Oem","removal":"Unsafe","description":"",
             "source":"Android Debloat List (MuntashirAkon)"}}""")
-        settings.setBloatCacheMetadata(BloatListSource.effectiveUrl(url), "\"adl\"", System.currentTimeMillis())
-        server.enqueue(MockResponse().setBody(list))
+        // Last checked long ago: the list is stale and refetched, as any stale cache is.
+        settings.setBloatCacheMetadata(BloatListSource.effectiveUrl(url), "\"adl\"", 0L)
         val lists = BloatListRepository(context, settings)
-        assertNull(lists.cached())
+        assertNotNull(lists.cached())
+
+        online(false)
         val inventory = inventory(lists)
         inventory.refresh(0)
         assertNull(inventory.state(0).error)
+        assertEquals(RemovalRecommendation.UNSAFE, rating(inventory.state(0)))
+        assertEquals(RemovalRecommendation.UNSAFE, lists.guidance(url)[APP]?.removal)
+
+        online(true)
+        server.enqueue(MockResponse().setBody(list))
+        inventory.refresh(0)
+        assertNull(inventory.state(0).error)
         assertEquals(RemovalRecommendation.RECOMMENDED, rating(inventory.state(0)))
-        assertNull(server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
+        assertEquals("\"adl\"", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("If-None-Match"))
     }
 
     @Test fun listServedAsZipLeavesNoList() = runBlocking {
@@ -170,11 +186,12 @@ class BloatListFirstStartTest {
         val inventory = inventory(lists)
         inventory.refresh(0)
         assertNotNull(inventory.state(0).error)
-        assertTrue(inventory.state(0).apps.isEmpty())
+        assertTrue(inventory.state(0).apps.all { it.isUninstalled })
         assertFalse(cacheFile().exists())
     }
 
     private companion object {
         const val APP = "com.example.bloat"
+        const val REMOVED = "com.example.removed"
     }
 }
