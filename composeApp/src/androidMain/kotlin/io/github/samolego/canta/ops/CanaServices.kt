@@ -88,8 +88,7 @@ class CanaServices private constructor(context: Context) {
     val journal = OperationJournal(appContext, history)
     val privacy = PrivacyOps(appContext, shell, history, desiredPrivacy, safety, journal)
     val presets = PresetOps(packageOps, privacy, history, batches)
-    val system = SystemOps(appContext, shell, history, journal)
-    val undo = UndoCoordinator(history, packageOps, privacy, system, batches)
+    val undo = UndoCoordinator(history, packageOps, privacy, batches)
     val management = ManagementStore(managementData)
     val ota = OtaRepository(appContext, management, history)
 
@@ -142,11 +141,12 @@ class CanaServices private constructor(context: Context) {
     suspend fun reconcileInterruptedJournals() {
         val privacyActions = PrivacyAction.entries.map { it.key }.toSet() + setOf("network_reapply", "metered_reapply",
             "network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")
-        val actions = privacyActions + setOf("system", "self_grant_secure_settings", "self_grant_usage_stats")
+        val actions = privacyActions + ManagementPolicy.retiredActions + "self_grant_usage_stats"
         journal.reconcileInterrupted(actions::contains) { record ->
             when (record.action) {
-                "system" -> system.snapshot(SystemControl.valueOf(SnapshotState.read(record.previousState).getString("control")))
-                "self_grant_secure_settings", "self_grant_usage_stats" -> selfGrants.snapshot(record.action)
+                // Cana can no longer read these; the record is closed with an unknown result and stays in the restore script.
+                in ManagementPolicy.retiredActions -> error("${record.action} is no longer supported")
+                "self_grant_usage_stats" -> selfGrants.snapshot(record.action)
                 else -> privacy.interruptedSnapshot(record)
             }
         }

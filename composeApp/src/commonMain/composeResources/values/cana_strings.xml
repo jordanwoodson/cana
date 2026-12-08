@@ -52,7 +52,7 @@
     <string name="operation_shizuku_unavailable">Shizuku is not running or permission is missing</string>
     <string name="operation_history_failed">Could not save operation history. Check logs before retrying.</string>
     <string name="grant_allowed">Allowed</string>
-    <string name="self_grants_description">Shizuku grants these once. Usage access and supported system settings then remain available when Shizuku stops.</string>
+    <string name="self_grants_description">Shizuku grants this once. Usage access then remains available when Shizuku stops.</string>
     <string name="self_grants_action">Grant through Shizuku</string>
     <string name="operation_failure_count">%1$d operations failed</string>
     <string name="profile_missing">The selected profile is no longer available</string>
@@ -167,40 +167,7 @@
     <string name="app_list_warning">Removal warning</string>
     <string name="app_references">References</string>
     <string name="device_settings">Device settings</string>
-    <string name="system_quad9" translatable="false">Quad9</string>
-    <string name="system_cloudflare" translatable="false">Cloudflare</string>
-    <string name="system_graphene" translatable="false">GrapheneOS</string>
-    <string name="system_scope">Changes affect every profile on this device.</string>
-    <string name="system_more_info">How device settings work</string>
-    <string name="system_choice_default">Default</string>
-    <string name="system_custom">Custom</string>
-    <string name="system_dns_description">Choose how Android resolves private DNS.</string>
-    <string name="system_portal_summary">Choose how Android checks network sign-in and access.</string>
-    <string name="system_wifi_description">Allow Wi-Fi scans even when Wi-Fi is off.</string>
-    <string name="system_ble_description">Allow nearby Bluetooth scans when Bluetooth is off.</string>
-    <string name="system_mobile_description">Keep mobile data ready while Wi-Fi is active.</string>
-    <string name="system_saver_description">Limit background mobile data use.</string>
-    <string name="system_permission_description">The settings permission keeps most controls available when Shizuku stops. Data Saver needs Shizuku. Revert restores the values captured before your last change.</string>
     <string name="system_refresh">Refresh values</string>
-    <string name="system_private_dns">Private DNS</string>
-    <string name="system_captive_portal">Captive portal check</string>
-    <string name="system_wifi_scan">Wi-Fi scanning</string>
-    <string name="system_ble_scan">Bluetooth scanning</string>
-    <string name="system_mobile_data">Keep mobile data active</string>
-    <string name="system_data_saver">Data Saver</string>
-    <string name="system_default">System default</string>
-    <string name="system_automatic">Automatic</string>
-    <string name="system_on">On</string>
-    <string name="system_off">Off</string>
-    <string name="system_turn_off">Turn off</string>
-    <string name="system_dns_hostname">DNS provider hostname</string>
-    <string name="system_dns_apply">Apply hostname</string>
-    <string name="system_dns_invalid">Enter a DNS hostname such as dns.quad9.net, without a URL, IP address, port or spaces.</string>
-    <string name="system_dns_configured">Configured resolver: %1$s</string>
-    <string name="system_current_value">Current value: %1$s</string>
-    <string name="system_configured">Custom configuration</string>
-    <string name="system_portal_off_title">Turn off connectivity checks?</string>
-    <string name="system_portal_off_warning">Android may stop detecting networks that require sign-in and may report Internet access incorrectly. This affects every profile.</string>
     <string name="operation_state_unavailable">The action may have applied, but its final state could not be read. Recovery remains available.</string>
     <string name="history_recovery_complete">Automatic recovery is finished. Any manual recovery notes still apply.</string>
     <string name="app_list_source">List source: %1$s</string>

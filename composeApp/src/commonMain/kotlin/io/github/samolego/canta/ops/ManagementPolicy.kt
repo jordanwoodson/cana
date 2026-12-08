@@ -14,6 +14,11 @@ data class OtaChange(val userId: Int, val packageName: String, val returned: Boo
 object ManagementPolicy {
     private val undoable = setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates", "disable", "enable",
         "suspend", "unsuspend", "component", "permissions", "background", "metered", "network", "system")
+    /** Actions of removed features that old history records may still hold: the Device settings page
+     * ("system") and the WRITE_SECURE_SETTINGS self-grant. A "system" batch is still the last batch, so
+     * undoing it is refused with a message instead of reaching past it; History offers no Undo for it,
+     * and the restore script still restores it. */
+    val retiredActions = setOf("system", "self_grant_secure_settings")
     internal fun candidates(records: List<OperationRecord>): List<OperationRecord> {
         val undone = records.filter { it.undoOf.isNotEmpty() && it.completed && (it.success || it.recoveryComplete) }.map { it.undoOf }.toSet()
         return records.filter { it.undoOf.isEmpty() && it.id !in undone && it.action in undoable &&
@@ -34,6 +39,7 @@ object ManagementPolicy {
         else "package:${record.userId}:${record.packageName}"
         return lastIndex.keys.filterTo(mutableSetOf()) { batchId ->
             plans[batchId]?.completed != false && candidates.any { it.batchId == batchId } &&
+                candidates.none { it.batchId == batchId && it.action in retiredActions } &&
                 candidates.filter { it.batchId == batchId }.none { candidate ->
                     candidates.withIndex().any { (index, later) ->
                         index > lastIndex.getValue(batchId) && later.batchId != batchId && key(later) == key(candidate)

@@ -51,11 +51,6 @@ fun SelfGrantSettings() {
         }
     }
     Column(Modifier.fillMaxWidth()) {
-        ListItem(headlineContent = { Text(stringResource(Res.string.settings_permission_secure)) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            supportingContent = { StatusChip(stringResource(if (status.secureSettings) Res.string.grant_allowed else Res.string.settings_permission_missing),
-                if (status.secureSettings) Icons.Default.CheckCircle else Icons.Default.Warning,
-                if (status.secureSettings) StatusTone.NEUTRAL else StatusTone.WARNING) })
         ListItem(headlineContent = { Text(stringResource(Res.string.settings_permission_usage)) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             supportingContent = { StatusChip(stringResource(if (status.usageStats) Res.string.grant_allowed else Res.string.settings_permission_missing),
@@ -63,7 +58,7 @@ fun SelfGrantSettings() {
                 if (status.usageStats) StatusTone.NEUTRAL else StatusTone.WARNING) })
         Text(stringResource(Res.string.self_grants_description), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (!status.secureSettings || !status.usageStats) {
+        if (!status.usageStats) {
             Button(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), enabled = !busy, onClick = {
                 if (ShizukuPermission.isCantaAuthorized()) grant() else connect = true
             }) { Text(stringResource(Res.string.self_grants_action)) }

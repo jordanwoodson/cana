@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -49,9 +48,6 @@ fun MoreOptionsMenu(
         DropdownMenuItem(text = { Text(stringResource(Res.string.comparison_title)) },
             leadingIcon = { Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null) },
             onClick = { navigateToPage(Screen.Comparison.route); onDismiss() })
-        DropdownMenuItem(text = { Text(stringResource(Res.string.device_settings)) },
-            leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
-            onClick = { navigateToPage(Screen.System.route); onDismiss() })
         HorizontalDivider()
         DropdownMenuItem(text = { Text(stringResource(Res.string.tracker_scan_all)) },
             leadingIcon = { Icon(Icons.Default.TrackChanges, contentDescription = null) },

@@ -99,8 +99,8 @@ object RestoreScript {
                 if (before.has("dataSaver")) command("cmd", "netpolicy", "set", "restrict-background", before.getBoolean("dataSaver").toString())
                 require(commands.isNotEmpty()) { "Missing previous system state" }
             }
-            "self_grant_secure_settings" -> command("pm", if (before.getBoolean("granted")) "grant" else "revoke",
-                "--user", user, pkg, "android.permission.WRITE_SECURE_SETTINGS")
+            // Cana no longer requests WRITE_SECURE_SETTINGS: the grant has no effect and pm would refuse to change it.
+            "self_grant_secure_settings" -> Unit
             "self_grant_usage_stats" -> {
                 command("cmd", "appops", "set", "--user", user, pkg, "GET_USAGE_STATS", before.getString("appOpMode"))
             }

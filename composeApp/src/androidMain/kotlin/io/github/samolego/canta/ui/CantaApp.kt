@@ -227,9 +227,6 @@ fun CantaApp(
         page(Screen.History.route) {
             io.github.samolego.canta.ui.screen.HistoryPage(onNavigateBack = { navController.navigateUp() })
         }
-        page(Screen.System.route) {
-            io.github.samolego.canta.ui.screen.SystemPage(onNavigateBack = { navController.navigateUp() })
-        }
         page(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateBack = { navController.navigateUp() },

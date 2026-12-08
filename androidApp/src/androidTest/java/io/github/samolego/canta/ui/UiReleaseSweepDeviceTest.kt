@@ -220,11 +220,6 @@ class UiReleaseSweepDeviceTest {
                 text(Res.string.app_version, BuildInfo.VERSION_NAME).assertIsDisplayed()
                 capture("13-settings-about")
                 description(Res.string.back).performClick()
-                openPage(Res.string.device_settings)
-                capture("14-device-settings")
-                compose.onNodeWithTag("system-DATA_SAVER-true").performScrollTo().assertIsDisplayed()
-                capture("15-device-settings-bottom")
-                description(Res.string.back).performClick()
 
                 openPage(Res.string.presets)
                 capture("16-presets")

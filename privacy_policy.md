@@ -21,7 +21,7 @@ These downloads contact GitHub or the source URL you configure. The destination 
 - Package visibility lists apps that Cana can inspect.
 - Shizuku grants elevated access for supported package, profile, permission, and system operations. Android and administrator restrictions still apply.
 - Internet and network-state access support data downloads and update preferences.
-- Optional usage access supports last-used sorting/filtering; optional secure-settings access supports the System controls.
+- Optional usage access supports last-used sorting/filtering.
 - Boot/package events schedule checks for desired rules and system-update changes. Notifications are optional.
 - Optional device authentication is handled by Android. Cana does not receive biometric templates or device credentials.
 

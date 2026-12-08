@@ -39,7 +39,6 @@ class FoundationDeviceTest {
     @Test fun selfGrantsAreVerifiedAndNotRepeated() = runBlocking {
         val results = services.selfGrants.grantMissing()
         assertTrue(results.toString(), results.all { it.success })
-        assertTrue(services.selfGrants.status().secureSettings)
         assertTrue(services.selfGrants.status().usageStats)
         val count = services.history.records.first().size
         assertTrue(services.selfGrants.grantMissing().isEmpty())
