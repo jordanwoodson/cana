@@ -39,7 +39,7 @@ class FinalReviewRegressionTest {
     }
 
     @Test fun cancelledAuthenticationNeverRunsAnyCapturedAction() = runBlocking {
-        for (path in listOf("preset", "ota", "history", "result-undo", "ordinary")) {
+        for (path in listOf("preset", "history", "result-undo", "ordinary")) {
             var calls = 0
             var prompts = 0
             assertNull(authenticatedAction(true, { prompts++; false }) { calls++; path })

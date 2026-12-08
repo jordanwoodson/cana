@@ -378,7 +378,6 @@ private fun MainContent(
                 .padding(innerPadding),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            io.github.samolego.canta.ui.component.OtaBanner()
             val countedTabLabels = listOf(
                 pluralStringResource(Res.plurals.tab_installed_count, installedCount, installedCount),
                 pluralStringResource(Res.plurals.tab_removed_count, removedCount, removedCount),

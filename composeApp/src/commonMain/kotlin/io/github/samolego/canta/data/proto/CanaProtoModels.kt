@@ -86,6 +86,8 @@ data class PlannedBatches(
     @ProtoNumber(1) val batches: List<PlannedBatch> = emptyList(),
 )
 
+/** Reserved: the review of system-update changes was removed and Cana no longer reads `management.pb`.
+ * These models stay declared so the field numbers are never reused. */
 @Serializable
 data class ProfileInventory(
     @ProtoNumber(1) val userId: Int = 0,
@@ -94,6 +96,7 @@ data class ProfileInventory(
     @ProtoNumber(4) val systemPackages: List<String> = emptyList(),
 )
 
+/** Reserved, see [ProfileInventory]. */
 @Serializable
 data class OtaPackageChange(
     @ProtoNumber(1) val userId: Int = 0,
@@ -102,6 +105,7 @@ data class OtaPackageChange(
     @ProtoNumber(4) val fingerprint: String = "",
 )
 
+/** Reserved, see [ProfileInventory]. */
 @Serializable
 data class ManagementState(
     @ProtoNumber(1) val profiles: List<ProfileInventory> = emptyList(),

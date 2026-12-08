@@ -22,7 +22,7 @@ Folding or unfolding keeps the open page, the list's tab and its scroll position
 
 ## Review and apply changes
 
-Cana supports uninstall, reinstall, disable/enable, suspend/unsuspend, retained-data removal, and supported update cleanup. A preflight review lists the exact packages and profile, exclusions, warnings, and recovery limits. Removing updates can affect the shared app version across profiles.
+Cana supports uninstall, reinstall, disable/enable, retained-data removal, and supported update cleanup. An app that is already suspended can be unsuspended. A preflight review lists the exact packages and profile, exclusions, warnings, and recovery limits. Removing updates can affect the shared app version across profiles.
 
 Batches keep their progress outside the initiating screen. Stop lets the current operation finish and leaves later items unstarted. If Cana's process ends, unfinished items are shown in History for review and are not automatically replayed.
 

@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import io.github.samolego.canta.data.HistoryStore
 import io.github.samolego.canta.data.FileHistoryArchive
-import io.github.samolego.canta.data.ManagementStore
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.util.BloatListRepository
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
@@ -25,7 +24,6 @@ import io.github.samolego.canta.data.BatchStore
 import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.data.HistorySerializer
-import io.github.samolego.canta.data.ManagementSerializer
 import io.github.samolego.canta.data.preset.CantaPresetStore
 import io.github.samolego.canta.data.preset.presetsStore
 import io.github.samolego.canta.data.settingsStore
@@ -47,7 +45,6 @@ class CanaServices private constructor(context: Context) {
     val presetData = presetsStore(storage("presets.pb"))
     val batchData = store("operation_batches.pb", BatchSerializer)
     val historyData = store("operation_history.pb", HistorySerializer)
-    val managementData = store("management.pb", ManagementSerializer)
 
     val settings = CantaSettings(settingsStore(storage("app_settings.pb")))
     val presetStore = CantaPresetStore(presetData)
@@ -75,8 +72,6 @@ class CanaServices private constructor(context: Context) {
     val journal = OperationJournal(history)
     val presets = PresetOps(packageOps, batches)
     val undo = UndoCoordinator(history, packageOps, batches)
-    val management = ManagementStore(managementData)
-    val ota = OtaRepository(appContext, management, history)
 
     init {
         scope.launch { if (ShizukuPermission.isCantaAuthorized()) profiles.refresh() }
@@ -128,9 +123,6 @@ class CanaServices private constructor(context: Context) {
     }
 
     suspend fun reconcileNow() {
-        try { ota.check() }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { LogUtils.e("CanaServices", "Could not check system update changes", e) }
         try {
             if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 reconcileInterruptedJournals()

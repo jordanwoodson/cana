@@ -106,15 +106,6 @@
     <string name="history_after">After: %1$s</string>
     <string name="undo_batch_description">Restore the captured values in reverse order. Deleted app data and removed APK updates cannot be recreated; any incomplete recovery is counted as a failure.</string>
     <string name="device_wide">Device-wide</string>
-    <string name="ota_title">System update changes</string>
-    <string name="ota_summary">%1$d returned or new system apps need review.</string>
-    <string name="ota_review">Review changes</string>
-    <string name="ota_enable_notifications">Enable notifications</string>
-    <string name="ota_review_description">Returned apps were previously removed by Cana. New system apps start unchecked. Review each profile before removing apps again.</string>
-    <string name="ota_returned_profile">Returned · %1$s</string>
-    <string name="ota_new_profile">New system app · %1$s</string>
-    <string name="ota_dismiss">Dismiss these changes</string>
-    <string name="ota_reapply">Remove selected apps</string>
     <string name="preset_remember_profile">Remember profile kind: %1$s</string>
     <string name="preset_profile_hint">Preset profile kind: %1$s</string>
     <plurals name="preset_capture_summary">

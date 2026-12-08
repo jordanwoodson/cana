@@ -5,11 +5,7 @@ import io.github.samolego.canta.data.proto.PlannedBatch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
-
-data class PackageInventory(val userId: Int, val installed: Set<String>, val system: Set<String>)
-data class OtaChange(val userId: Int, val packageName: String, val returned: Boolean)
 
 object ManagementPolicy {
     private val undoable = setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates", "disable", "enable",
@@ -53,22 +49,6 @@ object ManagementPolicy {
                         index > lastIndex.getValue(batchId) && later.batchId != batchId && key(later) == key(candidate)
                     }
                 }
-        }
-    }
-    fun otaChanges(previousFingerprint: String, fingerprint: String, previous: List<PackageInventory>,
-        current: List<PackageInventory>, records: List<OperationRecord>): List<OtaChange> {
-        if (previousFingerprint.isBlank() || previousFingerprint == fingerprint) return emptyList()
-        val removals = mutableMapOf<Pair<Int, String>, Boolean>()
-        for (record in records) {
-            if (record.action !in setOf("uninstall", "uninstall_keep_data", "reinstall", "remove_updates") || !record.completed) continue
-            val installed = (snapshot(record.afterState)?.get("installed") as? JsonPrimitive)?.booleanOrNull ?: continue
-            if (record.changed || installed) removals[record.userId to record.packageName] = !installed
-        }
-        return current.flatMap { inventory ->
-            val before = previous.find { it.userId == inventory.userId } ?: return@flatMap emptyList()
-            val returned = inventory.installed.filter { removals[inventory.userId to it] == true }.toSet()
-            returned.map { OtaChange(inventory.userId, it, true) } +
-                (inventory.system - before.system - returned).map { OtaChange(inventory.userId, it, false) }
         }
     }
     /** A journaled package or system snapshot, or null when it isn't a JSON object. */

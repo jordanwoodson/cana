@@ -64,7 +64,7 @@ Android would also change a linked profile.
   Apps that are already suspended show as suspended and can be unsuspended.
 * Durable history, Undo last batch, and a PC restore script exported from History or Logs.
 * Recommendations from Canta's default Universal Android Debloater list (the Android Debloat List is bundled as the offline fallback), removal warnings, replacement apps, all list categories, presets,
-  OTA change review, APK-size sorting, and last-used sorting in Cana's own profile.
+  APK-size sorting, and last-used sorting in Cana's own profile.
 * Exact preflight plans, persistent batch progress and stop controls, hidden-selection review,
   grouped History, and dedicated app details.
 * Reviewed preset import diffs.

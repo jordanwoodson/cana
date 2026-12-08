@@ -10,7 +10,6 @@ cat > "$fixture_dir/AndroidManifest.xml" <<'MANIFEST'
   <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.READ_CONTACTS" />
-  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.INTERNET" />
   <!-- Metadata-only components: tests enumerate/toggle them, never launch this APK. -->
   <application android:label="Cana Test Fixture" android:hasCode="false" android:allowBackup="false" android:debuggable="true" android:testOnly="true">

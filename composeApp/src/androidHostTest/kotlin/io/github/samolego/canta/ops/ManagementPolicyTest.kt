@@ -52,25 +52,6 @@ class ManagementPolicyTest {
         val pending = record("p", "pending").copy(completed = false, changed = false)
         assertEquals(listOf(pending), ManagementPolicy.lastBatch(listOf(pending)))
     }
-    @Test fun otaFindsReturnedRemovalAndNewSystemOnlyInKnownProfiles() {
-        val before = listOf(PackageInventory(0, setOf("old.app"), setOf("old.app")), PackageInventory(10, emptySet(), setOf("old.app")))
-        val after = listOf(PackageInventory(0, setOf("old.app"), setOf("old.app")),
-            PackageInventory(10, setOf("old.app", "new.system", "new.user"), setOf("old.app", "new.system")),
-            PackageInventory(11, setOf("fresh.profile"), setOf("fresh.profile")))
-        val records = listOf(record("r", "batch", "uninstall", after = "{\"installed\":false}", pkg = "old.app"))
-        assertEquals(setOf(OtaChange(10, "old.app", true), OtaChange(10, "new.system", false)),
-            ManagementPolicy.otaChanges("old", "new", before, after, records).toSet())
-        assertTrue(ManagementPolicy.otaChanges("new", "new", before, after, records).isEmpty())
-        assertTrue(ManagementPolicy.otaChanges("", "new", before, after, records).isEmpty())
-    }
-    @Test fun laterReinstallCancelsRemovalIntentAndFailedUnchangedRemovalDoesNotCreateOne() {
-        val inventory = listOf(PackageInventory(10, setOf("test.app"), setOf("test.app")))
-        val removed = record("r", "b", "uninstall", after = "{\"installed\":false}")
-        val restored = record("u", "undo", "uninstall", after = "{\"installed\":true}").copy(undoOf = "r")
-        assertTrue(ManagementPolicy.otaChanges("a", "b", inventory, inventory, listOf(removed, restored)).isEmpty())
-        val failed = removed.copy(changed = false, afterState = "{\"installed\":true}")
-        assertTrue(ManagementPolicy.otaChanges("a", "b", inventory, inventory, listOf(failed)).isEmpty())
-    }
     @Test fun unusedFilterDistinguishesUnavailableAndNewInstallsFromNeverUsed() {
         val day = 86_400_000L
         val now = 200 * day
@@ -79,11 +60,5 @@ class ManagementPolicyTest {
         assertFalse(ManagementPolicy.unused90Days(150 * day, day, now))
         assertTrue(ManagementPolicy.unused90Days(0, day, now))
         assertTrue(ManagementPolicy.unused90Days(110 * day, day, now))
-    }
-    @Test fun failedRepeatRemovalDoesNotEraseAnEarlierRemovalIntent() {
-        val inventory = listOf(PackageInventory(10, setOf("test.app"), setOf("test.app")))
-        val removed = record("r", "b", "uninstall", after = "{\"installed\":false}")
-        val repeat = removed.copy(id = "again", changed = false, success = false)
-        assertEquals(listOf(OtaChange(10, "test.app", true)), ManagementPolicy.otaChanges("a", "b", inventory, inventory, listOf(removed, repeat)))
     }
 }
