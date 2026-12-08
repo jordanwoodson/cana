@@ -136,8 +136,17 @@ class RetiredActionsTest {
         assertFalse("unsuspend" in ManagementPolicy.retiredActions)
         assertTrue(PendingPackageRecovery.handles("unsuspend"))
         assertTrue(PackageAction.entries.any { it.name == "UNSUSPEND" })
-        // The restore script still puts the app back as recorded.
-        assertEquals(listOf(listOf("pm", "suspend", "--user", "10", "test.app")), RestoreScript.plan(unsuspend).commands)
+        // A successful Unsuspend offers no Undo after it finishes, as it would only be refused.
+        assertEquals(emptyList<OperationRecord>(), BatchFeedbackPolicy.undoable(listOf(unsuspend)))
+        assertEquals(listOf(disable), BatchFeedbackPolicy.undoable(listOf(disable, unsuspend)))
+        // The restore script does not suspend the app again; it says the app stays unsuspended.
+        val plan = RestoreScript.plan(unsuspend)
+        assertTrue(plan.commands.isEmpty())
+        assertTrue(plan.notes.isEmpty())
+        val script = RestoreScript.generate(listOf(unsuspend))
+        assertFalse(script.contains("'suspend'"))
+        assertTrue(script.contains("# test.app was unsuspended and is left that way."))
+        assertTrue(script.contains("manual_steps=0"))
     }
 
     // What the privacy controls stored: a permission revoke, a background restriction, a metered data deny and

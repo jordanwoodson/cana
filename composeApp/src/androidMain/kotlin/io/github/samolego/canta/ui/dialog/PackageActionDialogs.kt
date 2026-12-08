@@ -70,8 +70,8 @@ fun PackageActionDialogs(model: AppListViewModel) {
                     val run = {
                         scope.launch { withPackageAuthentication(context) {
                             val batch = model.processRequest(request, included, warnings)
-                            val records = batch.batchId?.let { id -> services.history.records.first()
-                                .filter { it.batchId == id && it.changed }.asReversed() }.orEmpty()
+                            val records = batch.batchId?.let { id -> BatchFeedbackPolicy.undoable(services.history.records.first()
+                                .filter { it.batchId == id }).asReversed() }.orEmpty()
                             val decision = BatchFeedbackPolicy.decide(batch, records.isNotEmpty())
                             if (decision.presentation == BatchFeedbackPresentation.SUCCESS_SNACKBAR) {
                                 val count = batch.successCount

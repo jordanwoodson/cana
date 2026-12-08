@@ -79,9 +79,9 @@ class RestoreWithoutListTest {
             assertTrue("${record.action}: $plan", plan.commands.isNotEmpty())
             assertFalse("${record.action}: $plan", plan.removes)
         }
-        // Undoing an enable, unsuspend or reinstall takes the app away again and is still checked.
+        // Undoing an enable or reinstall takes the app away again and is still checked. (An unsuspend is not
+        // undone at all: Cana no longer suspends apps.)
         assertTrue(RestoreScript.plan(record("enable", """{"enabledSetting":3}""")).removes)
-        assertTrue(RestoreScript.plan(record("unsuspend", """{"suspended":true}""")).removes)
         assertTrue(RestoreScript.plan(record("reinstall", """{"installed":false}""")).removes)
     }
 

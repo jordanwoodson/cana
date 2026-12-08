@@ -18,6 +18,8 @@ data class RestorePlan(
     val notes: List<String> = emptyList(),
     val removes: Boolean = commands.any { it.getOrNull(1) in REMOVING_VERBS },
     val owner: AppUid? = null,
+    /** Lines the script shows as comments: nothing to run and nothing for the user to do. */
+    val remarks: List<String> = emptyList(),
 ) {
     data class AppUid(val packageName: String, val userId: Int, val uid: Int)
 
@@ -39,6 +41,7 @@ object RestoreScript {
         val commands = mutableListOf<List<String>>()
         val notes = mutableListOf<String>()
         var owner: RestorePlan.AppUid? = null
+        val remarks = mutableListOf<String>()
         fun command(vararg args: String) { commands += args.toList() }
         fun uid(): Int {
             val appId = before.getInt("appId")
@@ -74,7 +77,9 @@ object RestoreScript {
             }
             "disable", "enable" -> enabled(pkg)
             "component" -> enabled(before.getString("component"))
-            "suspend", "unsuspend" -> command("pm", if (before.getBoolean("suspended")) "suspend" else "unsuspend", "--user", user, pkg)
+            "suspend" -> command("pm", if (before.getBoolean("suspended")) "suspend" else "unsuspend", "--user", user, pkg)
+            // Cana no longer suspends apps, so an app it unsuspended stays that way.
+            "unsuspend" -> remarks += "$pkg was unsuspended and is left that way."
             "background" -> {
                 command("cmd", "appops", "set", "--user", user, pkg, "RUN_ANY_IN_BACKGROUND", before.getString("runAnyInBackground"))
                 if (before.getInt("standbyBucket") != 5)
@@ -144,7 +149,7 @@ object RestoreScript {
         val removes = disables || commands.any { it.firstOrNull() == "pm" && it.getOrNull(1) in RestorePlan.REMOVING_VERBS }
         if (pkg in essential && removes) {
             RestorePlan(emptyList(), notes + "Refused a destructive recovery action on essential package $pkg.")
-        } else RestorePlan(commands, notes, removes, owner)
+        } else RestorePlan(commands, notes, removes, owner, remarks)
     } catch (e: Exception) {
         RestorePlan(emptyList(), listOf("Cannot safely reconstruct ${record.action} for ${record.packageName}: ${e.message}"))
     }
@@ -169,6 +174,7 @@ object RestoreScript {
             for ((record, plan) in steps) {
                 fun comment(text: String) { append("# ").append(text.replace('\n', ' ').replace('\r', ' ')).append('\n') }
                 comment("${record.action}: ${record.packageName} (user ${record.userId})")
+                plan.remarks.forEach(::comment)
                 plan.notes.forEach { comment("MANUAL: $it") }
                 val owner = plan.owner?.takeIf { plan.commands.isNotEmpty() }
                 if (owner != null) append("if cana_app_is ").append(listOf(owner.packageName, owner.userId.toString(),
