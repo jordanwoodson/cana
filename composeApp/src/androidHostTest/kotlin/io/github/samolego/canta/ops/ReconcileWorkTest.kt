@@ -5,6 +5,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReconcileWorkTest {
+    @Test fun aRequestDuringAPassRunsOneMorePass() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val again = java.util.concurrent.atomic.AtomicBoolean(true) // a request from before the job started
+            val work = ReconcileWork(scope, again)
+            var passes = 0
+            val finished = CompletableDeferred<Unit>()
+            // The first pass receives a late request; the second receives none.
+            work.start(1, { passes++; if (passes == 1) again.set(true) }, { finished.complete(Unit) })
+            finished.await()
+            assertEquals(2, passes)
+
+            passes = 0
+            val quiet = CompletableDeferred<Unit>()
+            work.start(1, { passes++ }, { quiet.complete(Unit) })
+            quiet.await()
+            assertEquals(1, passes)
+        } finally { scope.cancel(); scope.coroutineContext[Job]!!.join() }
+    }
+
     @Test fun stoppingOneAndroidJobDoesNotCancelTheOtherOrReportStoppedJobFinished() = runBlocking {
         val scope = CoroutineScope(coroutineContext + SupervisorJob())
         try {

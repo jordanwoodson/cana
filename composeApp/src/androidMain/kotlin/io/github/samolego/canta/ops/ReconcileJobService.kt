@@ -28,8 +28,9 @@ class ReconcileJobService : JobService() {
         const val JOB_ID = 0xCA1A
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            // A process started to run a job receives a sticky binder too. Do not replace that running job.
-            if (scheduler.getPendingJob(JOB_ID) != null) return
+            // A process started to run a job receives a sticky binder too. Do not replace that running job; ask it
+            // for one more pass instead, as the request may have come after it read the journal.
+            if (scheduler.getPendingJob(JOB_ID) != null) { ReconcileWork.requested.set(true); return }
             // Not persisted: that needs the boot permission Cana no longer holds. A job lost to a reboot is scheduled
             // again the next time Cana starts.
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, ReconcileJobService::class.java))
