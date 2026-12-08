@@ -145,6 +145,12 @@ roborazzi {
         outputDir.set(layout.buildDirectory.dir("screenshots/diff"))
     }
 }
+// Roborazzi's intermediates accumulate images across runs. Its finalizer copies them all back
+// to outputDir when tests are up to date or cached. Verification reads the checked-in images,
+// and render/record draw into empty staging directories, so neither needs a restored output.
+tasks.matching { it.name.startsWith("finalizeTestRoborazzi") || it.name.startsWith("restoreOutputDirRoborazzi") }
+    .configureEach { enabled = false }
+
 // Screenshot tests run only through scripts/screenshots (a Roborazzi task or -Proborazzi.test.*),
 // so the plain host tests that gate a release never depend on rendering.
 val screenshotRun = gradle.startParameter.taskNames.any { "Roborazzi" in it } ||
