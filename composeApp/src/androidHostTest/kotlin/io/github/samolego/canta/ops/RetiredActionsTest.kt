@@ -118,6 +118,28 @@ class RetiredActionsTest {
         assertTrue(PackageAction.entries.none { it.name == "SUSPEND" })
     }
 
+    @Test fun undoingAnUnsuspendIsRefusedBecauseItWouldSuspendTheAppAgain() {
+        val unsuspend = OperationRecord(id = "unsuspend", batchId = "unsuspend-batch", timestampMs = 6L, userId = 10,
+            packageName = "test.app", action = "unsuspend", completed = true, success = true, changed = true, resultMessage = "Applied",
+            previousState = "{\"installed\":true,\"enabledSetting\":0,\"suspended\":true}",
+            intendedState = "{\"suspended\":false}", afterState = "{\"installed\":true,\"enabledSetting\":0,\"suspended\":false}")
+        val disable = OperationRecord(id = "disable", batchId = "disable-batch", timestampMs = 1L, userId = 10,
+            packageName = "other.app", action = "disable", previousState = "{\"enabledSetting\":0}", completed = true, success = true, changed = true)
+        val records = listOf(disable, unsuspend)
+        val plans = listOf(PlannedBatch(id = "disable-batch", completed = true), PlannedBatch(id = "unsuspend-batch", completed = true))
+        // The unsuspend is still the last batch, so Undo last batch reaches it and is refused instead of undoing the disable.
+        assertEquals(listOf(unsuspend), ManagementPolicy.lastBatch(records))
+        assertEquals(setOf("disable-batch"), ManagementPolicy.undoableBatchIds(records, plans, null))
+        assertTrue("unsuspend" in ManagementPolicy.undoRefused)
+        assertFalse("suspend" in ManagementPolicy.undoRefused)
+        // Unsuspend is still an action: a pending one is settled from the device, not closed as unsupported.
+        assertFalse("unsuspend" in ManagementPolicy.retiredActions)
+        assertTrue(PendingPackageRecovery.handles("unsuspend"))
+        assertTrue(PackageAction.entries.any { it.name == "UNSUSPEND" })
+        // The restore script still puts the app back as recorded.
+        assertEquals(listOf(listOf("pm", "suspend", "--user", "10", "test.app")), RestoreScript.plan(unsuspend).commands)
+    }
+
     // What the privacy controls stored: a permission revoke, a background restriction, a metered data deny and
     // a network block in a work profile, then the reapply and forget records of saved restrictions.
     private fun privacy(id: String, action: String, previous: String, after: String, user: Int = 10) = OperationRecord(id = id,

@@ -23,6 +23,10 @@ object ManagementPolicy {
     val privacyActions = setOf("permissions", "background", "metered", "network", "network_reapply", "metered_reapply",
         "network_forget", "metered_forget", "network_desired_restore", "metered_desired_restore")
     val retiredActions = setOf("system", "self_grant_secure_settings", "component") + privacyActions
+    /** Undo is refused for these, as for [retiredActions]. Unsuspend is still an action, but undoing it would
+     * suspend the app again, which Cana no longer offers. Startup still settles a pending one like any
+     * package change, so it is not in [retiredActions]. */
+    val undoRefused = retiredActions + "unsuspend"
     internal fun candidates(records: List<OperationRecord>): List<OperationRecord> {
         val undone = records.filter { it.undoOf.isNotEmpty() && it.completed && (it.success || it.recoveryComplete) }.map { it.undoOf }.toSet()
         return records.filter { it.undoOf.isEmpty() && it.id !in undone && it.action in undoable &&
@@ -43,7 +47,7 @@ object ManagementPolicy {
         else "package:${record.userId}:${record.packageName}"
         return lastIndex.keys.filterTo(mutableSetOf()) { batchId ->
             plans[batchId]?.completed != false && candidates.any { it.batchId == batchId } &&
-                candidates.none { it.batchId == batchId && it.action in retiredActions } &&
+                candidates.none { it.batchId == batchId && it.action in undoRefused } &&
                 candidates.filter { it.batchId == batchId }.none { candidate ->
                     candidates.withIndex().any { (index, later) ->
                         index > lastIndex.getValue(batchId) && later.batchId != batchId && key(later) == key(candidate)

@@ -14,8 +14,8 @@ class UndoCoordinator(private val history: HistoryStore, private val packages: P
         val captured = records.toList()
         val approvals = approved.mapValues { it.value.toSet() }
         val execute: suspend (OperationRecord, String) -> OperationResult = { record, batch ->
-            // Changes made by removed features are no longer undone in Cana; the restore script still restores them.
-            val result = if (record.action in ManagementPolicy.retiredActions) OperationResult(false, getString(Res.string.undo_unsupported))
+            // Changes made by removed features, and unsuspends, are no longer undone in Cana; the restore script still restores them.
+            val result = if (record.action in ManagementPolicy.undoRefused) OperationResult(false, getString(Res.string.undo_unsupported))
                 else packages.undo(record, batch, approvals[record.userId].orEmpty())
             result.copy(message = "${record.packageName} · user ${record.userId}: ${result.message}")
         }
