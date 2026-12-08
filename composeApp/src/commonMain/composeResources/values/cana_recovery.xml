@@ -7,4 +7,5 @@
     <string name="settings_recovery_action">Authenticate and recover</string>
     <string name="settings_recovery_auth_failed">Confirm your screen lock to recover settings. If you have no screen lock, set one in Android Settings first.</string>
     <string name="journal_interrupted">Cana was interrupted. Review the recorded state before retrying or undoing this change.</string>
+    <string name="undo_needs_recovery_script">Not undone: Cana no longer makes this change. Export a recovery script to put it back.</string>
 </resources>

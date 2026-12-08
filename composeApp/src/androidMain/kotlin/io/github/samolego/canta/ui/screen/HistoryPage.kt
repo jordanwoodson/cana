@@ -241,7 +241,8 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(records) {
         try {
-            val reports = records.filter { record -> RestoreScript.plan(record).removes }.groupBy { it.userId }.mapValues { (user, entries) ->
+            val reports = records.filter { record -> record.action !in ManagementPolicy.undoRefused &&
+                RestoreScript.plan(record).removes }.groupBy { it.userId }.mapValues { (user, entries) ->
                 services.safety.inspect(entries.map { it.packageName }.distinct(), user, removing = true)
             }
             assessments = reports
@@ -256,7 +257,9 @@ internal fun UndoBatchDialog(records: List<OperationRecord>, onDismiss: () -> Un
             Text(stringResource(Res.string.undo_batch_description))
             records.forEach { record ->
                 Text(withOtherProfile("${record.packageName} · " + actionLabel(record.action), record.userId))
-                RestoreScript.plan(record).notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (record.action in ManagementPolicy.undoRefused)
+                    Text(stringResource(Res.string.undo_needs_recovery_script), style = MaterialTheme.typography.bodySmall)
+                else RestoreScript.plan(record).notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             warnings.forEach { Text("${it.kind}: ${it.detail}") }
             assessments?.values.orEmpty().forEach { reports -> reports.forEach { (pkg, report) ->
