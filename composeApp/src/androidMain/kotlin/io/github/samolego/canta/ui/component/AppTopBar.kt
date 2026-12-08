@@ -58,7 +58,6 @@ fun CantaTopBar(
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
-    val exportCsv = rememberPackageCsvExport(appListViewModel.selectedUserId, appListViewModel.selectedProfile?.kind)
     val currentProfileName = profileName(appListViewModel.selectedUserId)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -109,7 +108,7 @@ fun CantaTopBar(
                 IconClickButton(onClick = { if (twoPane) navigateToPage(io.github.samolego.canta.ui.navigation.Screen.Filters.route) else filters = true }, icon = Icons.Default.FilterAlt, contentDescription = stringResource(Res.string.filters_action))
                 Box {
                     IconClickButton(onClick = { more = true }, icon = Icons.Default.MoreVert, contentDescription = stringResource(Res.string.more_options_action))
-                    MoreOptionsMenu(more, navigateToPage, { startTrackerScan(context, appListViewModel) }, exportCsv) { more = false }
+                    MoreOptionsMenu(more, navigateToPage, { startTrackerScan(context, appListViewModel) }) { more = false }
                 }
             })
         if (searchVisible) {
