@@ -2,7 +2,7 @@ package io.github.samolego.canta.util.apps
 
 data class ScopeFilters(val onlySystem: Boolean, val filterIds: Set<String>)
 
-/** Maps the scope control onto the existing saved-view fields and filter IDs. */
+/** Maps the scope control onto the system-only flag and filter IDs. */
 enum class AppScope {
     ALL, SYSTEM, USER;
 

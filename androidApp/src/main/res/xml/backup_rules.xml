@@ -3,5 +3,4 @@
 <full-backup-content>
         <include domain="file" path="datastore/app_settings.pb" />
         <include domain="file" path="datastore/presets.pb" />
-        <include domain="file" path="datastore/saved_views.preferences_pb" />
 </full-backup-content>

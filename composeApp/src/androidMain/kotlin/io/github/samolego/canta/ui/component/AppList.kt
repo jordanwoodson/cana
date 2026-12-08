@@ -198,7 +198,7 @@ fun AppList(
                             androidx.compose.material3.TextButton(onClick = { scope.launch { appListModel.loadInstalled(context.packageManager, context) } }) {
                                 Text(stringResource(Res.string.inventory_retry))
                             }
-                        } else if (noMatches && (appListModel.activeFilterIds.isNotEmpty() || appListModel.searchQuery.isNotBlank() || appListModel.onlySystem || appListModel.collectionPackages.isNotEmpty())) {
+                        } else if (noMatches && (appListModel.activeFilterIds.isNotEmpty() || appListModel.searchQuery.isNotBlank() || appListModel.onlySystem)) {
                             androidx.compose.material3.TextButton(onClick = appListModel::clearFilters) { Text(stringResource(Res.string.clear_filters)) }
                         }
                     }

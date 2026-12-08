@@ -42,7 +42,7 @@ class SearchNavigationUiTest {
         compose.onNodeWithContentDescription("Search").assertIsDisplayed()
     }
 
-    @Test fun queryRestoredFromSavedViewCanBeClosedFromToolbar() {
+    @Test fun queryEnteredElsewhereCanBeClosedFromToolbar() {
         val model = AppListViewModel().apply { searchQuery = "carrier" }
         showToolbar(model)
         compose.onNode(hasSetTextAction()).assertTextContains("carrier")

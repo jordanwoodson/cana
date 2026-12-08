@@ -160,7 +160,7 @@ private fun actionIcon(action: PackageAction): ImageVector = when (action) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActiveFilterChips(model: AppListViewModel) {
-    if (model.activeFilterIds.isEmpty() && model.collectionPackages.isEmpty() && !model.onlySystem) return
+    if (model.activeFilterIds.isEmpty() && !model.onlySystem) return
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         model.activeFilterIds.mapNotNull(io.github.samolego.canta.util.apps.Filter::fromId).forEach { filter ->
             val label = if (filter == io.github.samolego.canta.util.apps.Filter.user) stringResource(Res.string.scope_user_apps)
@@ -172,7 +172,5 @@ fun ActiveFilterChips(model: AppListViewModel) {
         }
         if (model.onlySystem) InputChip(selected = true, onClick = { model.setScope(io.github.samolego.canta.util.apps.AppScope.ALL) }, label = { Text(stringResource(Res.string.scope_system_apps)) },
             trailingIcon = { Icon(Icons.Default.Close, stringResource(Res.string.remove_filter, stringResource(Res.string.scope_system_apps))) })
-        if (model.collectionPackages.isNotEmpty()) InputChip(selected = true, onClick = { model.collectionPackages = emptySet() }, label = { Text(stringResource(Res.string.collection_filter)) },
-            trailingIcon = { Icon(Icons.Default.Close, stringResource(Res.string.remove_filter, stringResource(Res.string.collection_filter))) })
     }
 }

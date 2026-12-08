@@ -146,8 +146,6 @@ class AppListViewModel(
     val isLoadingBadges: Boolean get() = inventoryState.loadingMetadata
 
     var activeFilterIds by mutableStateOf<Set<String>>(emptySet())
-    var collectionPackages by mutableStateOf<Set<String>>(emptySet())
-    private var appliedViewUserId: Int? = null
     var selectedFilter: Filter
         get() = activeFilterIds.lastOrNull()?.let(Filter::fromId) ?: Filter.any
         set(value) { activeFilterIds = if (value == Filter.any) emptySet() else setOf(value.id) }
@@ -161,19 +159,7 @@ class AppListViewModel(
             activeFilterIds.filterNot { Filter.fromId(it)?.group == filter.group }.toSet() + filter.id
     }
     fun clearFilters() {
-        activeFilterIds = emptySet(); collectionPackages = emptySet(); onlySystem = false; searchQuery = ""
-        appliedViewUserId = null
-    }
-    fun applySavedView(view: io.github.samolego.canta.data.SavedView) {
-        require(view.appliesTo(selectedUserId))
-        appliedViewUserId = view.userId
-        searchQuery = view.query
-        activeFilterIds = view.filterIds.filter { id ->
-            Filter.fromId(id)?.let { it != Filter.unused || usageAvailable } == true
-        }.toSet()
-        setScope(io.github.samolego.canta.util.apps.AppScope.from(view.onlySystem, activeFilterIds))
-        collectionPackages = view.packages
-        sortOrder = AppSort.entries.find { it.name == view.sort && (it != AppSort.LAST_USED || usageAvailable) } ?: AppSort.NAME
+        activeFilterIds = emptySet(); onlySystem = false; searchQuery = ""
     }
     var sortOrder by mutableStateOf(AppSort.NAME)
     val usageAvailable: Boolean get() = inventoryState.usageAvailable
@@ -190,8 +176,7 @@ class AppListViewModel(
             AppSort.LAST_USED -> compareByDescending<AppInfo> { it.lastUsed ?: Long.MIN_VALUE }.then(nameComparator)
             AppSort.TRACKERS -> compareByDescending<AppInfo> { CanaServices.getInstance().trackerScans.count(it) ?: -1 }.then(nameComparator)
         }
-        apps.filter { app -> activeFilterIds.mapNotNull(Filter::fromId).all { it.shouldShow(app) } &&
-            (collectionPackages.isEmpty() || app.packageName in collectionPackages) }.sortedWith(comparator)
+        apps.filter { app -> activeFilterIds.mapNotNull(Filter::fromId).all { it.shouldShow(app) } }.sortedWith(comparator)
     }
 
     val appList by derivedStateOf {
@@ -214,7 +199,6 @@ class AppListViewModel(
             .filter { it.group != io.github.samolego.canta.util.apps.FilterGroup.RISK }
         return apps.asSequence().filter { app ->
             app.isUninstalled == removed && others.all { it.shouldShow(app) } &&
-                (collectionPackages.isEmpty() || app.packageName in collectionPackages) &&
                 (app.name.contains(searchQuery, true) || app.packageName.contains(searchQuery, true)) &&
                 (app.isSystemApp || !app.appTypeKnown || !onlySystem)
         }.mapNotNull { it.removalInfo }.groupingBy { it }.eachCount()
@@ -232,10 +216,6 @@ class AppListViewModel(
         if (changed) {
             LogUtils.i(TAG, "Switching to user ${user.id} (${user.kind})")
             selectedApps.clear()
-            if (appliedViewUserId != null && appliedViewUserId != user.id) {
-                clearFilters()
-                sortOrder = AppSort.NAME
-            }
             loadInstalled(packageManager, context)
         }
     }

@@ -131,8 +131,9 @@ data class PrivacyDesiredState(
 
 /**
  * Jetpack DataStore's Preferences file format (`*.preferences_pb`), which the
- * 3.2.2-based releases used for saved views. Only string values are read or
- * written; the other value kinds are kept so that rewriting the file loses nothing.
+ * 3.2.2-based releases used for saved views. Reserved: saved views were removed
+ * and Cana no longer reads or writes `saved_views.preferences_pb`. The model stays
+ * so its field numbers are not reused; CanaProtoCompatibilityTest pins them.
  */
 @Serializable
 data class PreferenceMapProto(

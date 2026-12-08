@@ -68,8 +68,7 @@ Android would also change a linked profile.
   OTA change review, APK-size sorting, and last-used sorting in Cana's own profile.
 * Exact preflight plans, persistent batch progress and stop controls, hidden-selection review,
   grouped History, and dedicated app details.
-* A privacy dashboard, selected-permission controls, reviewed preset import diffs, and named
-  saved filters and package collections.
+* A privacy dashboard, selected-permission controls, and reviewed preset import diffs.
 
 Android 15 shell-backed Shizuku cannot modify ordinary apps' components; those controls explain
 why they are unavailable. Metered and network blocks are saved and reapplied when Shizuku returns

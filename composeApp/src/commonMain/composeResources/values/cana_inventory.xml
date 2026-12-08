@@ -21,7 +21,7 @@
     <string name="risk_expert">Expert</string>
     <string name="risk_unsafe">Unsafe</string>
     <string name="risk_system">System</string>
-    <string name="filters_title">Filters and saved views</string>
+    <string name="filters_title">Filters</string>
     <string name="filter_sort">Sort order</string>
     <string name="filter_scope">Scope</string>
     <string name="scope_all">All</string>
@@ -33,9 +33,6 @@
     <string name="sort_short_size">Size</string>
     <string name="sort_short_last_used">Last used</string>
     <string name="sort_short_trackers">Trackers</string>
-    <string name="save_current_view">Save current view</string>
-    <string name="delete_saved_view_title">Delete saved view?</string>
-    <string name="delete_saved_view_message">Delete “%1$s”? This only removes the saved view.</string>
     <string name="risk_levels_explain">What do the risk levels mean?</string>
     <string name="clear">Clear</string>
     <plurals name="show_app_count"><item quantity="one">Show %1$d app</item><item quantity="other">Show %1$d apps</item></plurals>
@@ -44,14 +41,6 @@
     <string name="filter_category">Category</string>
     <string name="clear_filters">Clear filters</string>
     <string name="remove_filter">Remove %1$s filter</string>
-    <string name="collection_filter">Saved collection</string>
-    <string name="saved_views">Saved views</string>
-    <string name="save_view">Save this view</string>
-    <string name="saved_view_name">View name</string>
-    <string name="saved_view_profile">Only this profile</string>
-    <string name="saved_view_collection">Include selected apps as a collection</string>
-    <string name="saved_view_delete">Delete saved view %1$s</string>
-    <string name="saved_views_empty">Save filters or a collection of selected apps to return to it later.</string>
     <string name="review_selection">Review selection</string>
     <string name="clear_selection">Clear selection</string>
     <plurals name="selection_selected_count">
@@ -86,5 +75,4 @@
     <string name="clear_search_action">Clear search</string>
     <string name="filters_action">Filters</string>
     <string name="more_options_action">More options</string>
-    <string name="saved_views_unavailable">Saved views could not be read. Your saved data has been preserved.</string>
 </resources>

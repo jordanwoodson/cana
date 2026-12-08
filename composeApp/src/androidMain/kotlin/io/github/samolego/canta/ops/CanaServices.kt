@@ -29,8 +29,6 @@ import io.github.samolego.canta.data.FileAppStorage
 import io.github.samolego.canta.data.HistorySerializer
 import io.github.samolego.canta.data.ManagementSerializer
 import io.github.samolego.canta.data.PrivacySerializer
-import io.github.samolego.canta.data.SavedViewStore
-import io.github.samolego.canta.data.SavedViewsSerializer
 import io.github.samolego.canta.data.preset.CantaPresetStore
 import io.github.samolego.canta.data.preset.presetsStore
 import io.github.samolego.canta.data.settingsStore
@@ -73,7 +71,6 @@ class CanaServices private constructor(context: Context) {
         )
     }, onAttemptFinished = { inventory.invalidate(refresh = false) },
         onBatchFinished = { inventory.invalidate() })
-    val savedViews = SavedViewStore(store("saved_views.preferences_pb", SavedViewsSerializer))
     private val installationId = OperationalIdentity.current(appContext)
     val history = HistoryStore(historyData,
         FileHistoryArchive(File(appContext.noBackupFilesDir, "history-archive")), installationId = installationId)
