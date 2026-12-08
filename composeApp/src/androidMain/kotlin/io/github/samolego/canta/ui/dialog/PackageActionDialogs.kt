@@ -192,7 +192,6 @@ fun PackageActionConfirmation(
                     PackageAction.REINSTALL -> Res.string.plan_restore
                     PackageAction.REMOVE_UPDATES -> Res.string.plan_update_loss
                     PackageAction.DISABLE -> Res.string.confirm_disable_consequence
-                    PackageAction.SUSPEND -> Res.string.confirm_suspend_consequence
                     else -> Res.string.plan_reversible
                 }))
                 if (request.action in setOf(PackageAction.UNINSTALL, PackageAction.UNINSTALL_KEEP_DATA))
@@ -301,7 +300,6 @@ private fun PackageAction.confirmationTitle(): PluralStringResource = when (this
     PackageAction.UNINSTALL_KEEP_DATA -> Res.plurals.confirm_uninstall_keep_data_title
     PackageAction.DISABLE -> Res.plurals.confirm_disable_title
     PackageAction.ENABLE -> Res.plurals.confirm_enable_title
-    PackageAction.SUSPEND -> Res.plurals.confirm_suspend_title
     PackageAction.UNSUSPEND -> Res.plurals.confirm_unsuspend_title
     PackageAction.REINSTALL -> Res.plurals.confirm_reinstall_title
     PackageAction.REMOVE_UPDATES -> Res.plurals.confirm_remove_updates_title
@@ -310,7 +308,6 @@ private fun PackageAction.confirmationTitle(): PluralStringResource = when (this
 private fun PackageAction.successPlural(): PluralStringResource = when (this) {
     PackageAction.DISABLE -> Res.plurals.feedback_disabled
     PackageAction.ENABLE -> Res.plurals.feedback_enabled
-    PackageAction.SUSPEND -> Res.plurals.feedback_suspended
     PackageAction.UNSUSPEND -> Res.plurals.feedback_unsuspended
     PackageAction.UNINSTALL -> Res.plurals.feedback_uninstalled
     PackageAction.UNINSTALL_KEEP_DATA -> Res.plurals.feedback_uninstalled_keep_data

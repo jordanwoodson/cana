@@ -23,7 +23,6 @@ data class ActionChoices(
             val reversible = buildList {
                 if (apps.any { !it.isDisabled }) add(PackageAction.DISABLE)
                 if (apps.any { it.isDisabled }) add(PackageAction.ENABLE)
-                if (apps.any { !it.isSuspended }) add(PackageAction.SUSPEND)
                 if (apps.any { it.isSuspended }) add(PackageAction.UNSUSPEND)
             }.filterNot { it == primary }
             val removing = listOf(PackageAction.UNINSTALL_KEEP_DATA, PackageAction.UNINSTALL).filterNot { it == primary }

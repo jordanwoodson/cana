@@ -34,14 +34,14 @@ class SelectionPolicyTest {
     @Test fun mixedInstalledStatesOfferOnlyUsefulReversibleActions() {
         val choices = ActionChoices.forSelection(listOf(app("enabled"), app("disabled", disabled = true, suspended = true)), false)
         assertEquals(PackageAction.UNINSTALL, choices.primary)
-        assertEquals(listOf(PackageAction.DISABLE, PackageAction.ENABLE, PackageAction.SUSPEND, PackageAction.UNSUSPEND), choices.reversible)
+        assertEquals(listOf(PackageAction.DISABLE, PackageAction.ENABLE, PackageAction.UNSUSPEND), choices.reversible)
         assertEquals(listOf(PackageAction.UNINSTALL_KEEP_DATA), choices.removing)
     }
 
     @Test fun allDisabledMakesEnablePrimary() {
         val choices = ActionChoices.forSelection(listOf(app("one", disabled = true), app("two", disabled = true)), false)
         assertEquals(PackageAction.ENABLE, choices.primary)
-        assertEquals(listOf(PackageAction.SUSPEND), choices.reversible)
+        assertEquals(emptyList<PackageAction>(), choices.reversible)
         assertTrue(PackageAction.UNINSTALL in choices.removing)
     }
 

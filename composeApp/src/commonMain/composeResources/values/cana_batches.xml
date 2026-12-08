@@ -60,7 +60,6 @@
     <plurals name="confirm_uninstall_keep_data_title"><item quantity="one">Uninstall %1$d app from %2$s and keep its data?</item><item quantity="other">Uninstall %1$d apps from %2$s and keep their data?</item></plurals>
     <plurals name="confirm_disable_title"><item quantity="one">Disable %1$d app in %2$s?</item><item quantity="other">Disable %1$d apps in %2$s?</item></plurals>
     <plurals name="confirm_enable_title"><item quantity="one">Enable %1$d app in %2$s?</item><item quantity="other">Enable %1$d apps in %2$s?</item></plurals>
-    <plurals name="confirm_suspend_title"><item quantity="one">Suspend %1$d app in %2$s?</item><item quantity="other">Suspend %1$d apps in %2$s?</item></plurals>
     <plurals name="confirm_unsuspend_title"><item quantity="one">Unsuspend %1$d app in %2$s?</item><item quantity="other">Unsuspend %1$d apps in %2$s?</item></plurals>
     <plurals name="confirm_reinstall_title"><item quantity="one">Reinstall %1$d app in %2$s?</item><item quantity="other">Reinstall %1$d apps in %2$s?</item></plurals>
     <plurals name="confirm_remove_updates_title"><item quantity="one">Remove updates for %1$d app in %2$s?</item><item quantity="other">Remove updates for %1$d apps in %2$s?</item></plurals>
@@ -68,12 +67,10 @@
     <string name="confirm_uninstall_system_consequence">You can reinstall system apps from Removed. Their data in this profile is deleted.</string>
     <string name="confirm_uninstall_user_consequence">If no other profile has an app, it is removed from the device and must be installed again from its source.</string>
     <string name="confirm_disable_consequence">Reversible: you can enable these apps again any time.</string>
-    <string name="confirm_suspend_consequence">Reversible: you can unsuspend these apps again any time.</string>
     <string name="confirm_warning_title">Review these warnings</string>
     <string name="confirm_disable_instead">Disable instead</string>
     <plurals name="feedback_disabled"><item quantity="one">Disabled %1$d app</item><item quantity="other">Disabled %1$d apps</item></plurals>
     <plurals name="feedback_enabled"><item quantity="one">Enabled %1$d app</item><item quantity="other">Enabled %1$d apps</item></plurals>
-    <plurals name="feedback_suspended"><item quantity="one">Suspended %1$d app</item><item quantity="other">Suspended %1$d apps</item></plurals>
     <plurals name="feedback_unsuspended"><item quantity="one">Unsuspended %1$d app</item><item quantity="other">Unsuspended %1$d apps</item></plurals>
     <plurals name="feedback_uninstalled"><item quantity="one">Uninstalled %1$d app</item><item quantity="other">Uninstalled %1$d apps</item></plurals>
     <plurals name="feedback_uninstalled_keep_data"><item quantity="one">Uninstalled %1$d app and kept its data</item><item quantity="other">Uninstalled %1$d apps and kept their data</item></plurals>

@@ -35,10 +35,11 @@ class DebloatUiDeviceTest {
         compose.onNodeWithText("1 selected · 1 hidden").assertIsDisplayed()
         compose.onNodeWithText("Disable").assertIsDisplayed()
         compose.onNodeWithContentDescription("More actions").performClick()
-        for (action in listOf("Suspend", "Uninstall keeping data", "Uninstall")) {
+        for (action in listOf("Uninstall keeping data", "Uninstall")) {
             compose.onNodeWithText(action).assertIsDisplayed()
         }
         compose.onNodeWithText("Enable").assertDoesNotExist()
+        compose.onNodeWithText("Suspend").assertDoesNotExist()
         compose.onNodeWithText("Unsuspend").assertDoesNotExist()
         compose.onNodeWithText("Uninstall keeping data").performClick()
         assertEquals(PackageAction.UNINSTALL_KEEP_DATA, model.pendingAction?.action)

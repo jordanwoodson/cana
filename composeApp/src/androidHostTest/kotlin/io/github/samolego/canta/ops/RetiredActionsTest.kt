@@ -5,13 +5,17 @@ import io.github.samolego.canta.data.HistoryStore
 import io.github.samolego.canta.data.proto.OperationRecord
 import io.github.samolego.canta.data.proto.PlannedBatch
 import io.github.samolego.canta.testing.testStore
+import io.github.samolego.canta.ui.viewmodel.PackageAction
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.nio.file.Files
 
-/** History written by removed features: the Device settings page, the WRITE_SECURE_SETTINGS self-grant and the Components tab. */
+/**
+ * History written by removed features: the Device settings page, the WRITE_SECURE_SETTINGS self-grant,
+ * the Components tab and the Suspend action.
+ */
 class RetiredActionsTest {
     // Exactly what the Device settings page stored for a captive-portal change and a Data Saver change.
     private val captivePortal = OperationRecord(id = "portal", batchId = "portal-batch", timestampMs = 2L, userId = 0,
@@ -97,5 +101,20 @@ class RetiredActionsTest {
         assertTrue("component" in ManagementPolicy.retiredActions)
         // A component change left pending by an older Cana is closed as interrupted, not settled as a package change.
         assertFalse(PendingPackageRecovery.handles("component"))
+    }
+
+    @Test fun oldSuspendRecordsStayUndoableByUnsuspendingAndCanaNoLongerOffersSuspend() {
+        // What the removed Suspend action stored; Unsuspend still writes "unsuspend" records of the same shape.
+        val suspend = OperationRecord(id = "suspend", batchId = "suspend-batch", timestampMs = 5L, userId = 10,
+            packageName = "test.app", action = "suspend", completed = true, success = true, changed = true, resultMessage = "Applied",
+            previousState = "{\"installed\":true,\"enabledSetting\":0,\"suspended\":false}",
+            intendedState = "{\"suspended\":true}", afterState = "{\"installed\":true,\"enabledSetting\":0,\"suspended\":true}")
+        assertEquals(listOf(listOf("pm", "unsuspend", "--user", "10", "test.app")), RestoreScript.plan(suspend).commands)
+        assertFalse("suspend" in ManagementPolicy.retiredActions)
+        assertEquals(setOf("suspend-batch"),
+            ManagementPolicy.undoableBatchIds(listOf(suspend), listOf(PlannedBatch(id = "suspend-batch", completed = true)), null))
+        assertTrue(PendingPackageRecovery.handles("suspend"))
+
+        assertTrue(PackageAction.entries.none { it.name == "SUSPEND" })
     }
 }

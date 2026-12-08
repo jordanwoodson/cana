@@ -92,8 +92,7 @@ class AppListViewModel(
                     batchId = batchId, approvedWarnings = warnings[pkg].orEmpty(), keepData = true)
                 PackageAction.DISABLE, PackageAction.ENABLE -> packageOps.setEnabled(pkg, item.userId,
                     request.action == PackageAction.ENABLE, warnings[pkg].orEmpty(), batchId)
-                PackageAction.SUSPEND, PackageAction.UNSUSPEND -> packageOps.setSuspended(pkg, item.userId,
-                    request.action == PackageAction.SUSPEND, warnings[pkg].orEmpty(), batchId)
+                PackageAction.UNSUSPEND -> packageOps.unsuspend(pkg, item.userId, batchId)
             }.also { if (it.success && !it.skipped && item.userId == selectedUserId) selectedApps.remove(pkg) }
         }
     }
@@ -245,7 +244,7 @@ enum class AppSort(val title: StringResource) { NAME(Res.string.sort_name), SIZE
 
 enum class PackageAction(val label: StringResource) {
     UNINSTALL(Res.string.uninstall), REINSTALL(Res.string.reinstall), REMOVE_UPDATES(Res.string.remove_updates),
-    DISABLE(Res.string.disable_app), ENABLE(Res.string.enable_app), SUSPEND(Res.string.suspend_app),
+    DISABLE(Res.string.disable_app), ENABLE(Res.string.enable_app),
     UNSUSPEND(Res.string.unsuspend_app), UNINSTALL_KEEP_DATA(Res.string.uninstall_keep_data),
 }
 

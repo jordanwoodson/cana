@@ -60,7 +60,8 @@ Android would also change a linked profile.
 
 ### Roadmap features
 
-* Disable, suspend, keep-data removal, leftover update cleanup, and safety checks for essential apps.
+* Disable, keep-data removal, leftover update cleanup, and safety checks for essential apps.
+  Apps that are already suspended show as suspended and can be unsuspended.
 * Durable history, Undo last batch, and a PC restore script exported from History or Logs.
 * Per-profile runtime permissions, background restrictions, metered data restrictions and
   Android 14+ network blocks, with current state and revert controls.

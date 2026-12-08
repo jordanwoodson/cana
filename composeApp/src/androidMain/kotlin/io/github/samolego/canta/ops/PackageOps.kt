@@ -105,14 +105,16 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
         verified(result, applied)
     }
 
-    suspend fun setSuspended(packageName: String, userId: Int, suspended: Boolean,
-        approvedWarnings: Set<String> = emptySet(), batchId: String = UUID.randomUUID().toString(),
-    ): OperationResult = recorded(packageName, userId, if (suspended) "suspend" else "unsuspend", batchId) {
-        if (suspended) safety.requireAllowed(packageName, userId, approvedWarnings)
-        else safety.requireUnprotected(packageName, userId)
-        val result = shell.exec(listOf("pm", if (suspended) "suspend" else "unsuspend", "--user", "$userId", packageName))
+    /**
+     * Cana no longer suspends apps; this lifts a suspension made by an older Cana or by another tool.
+     * History keeps "suspend" records, and undoing one runs `pm unsuspend` through [RestoreScript].
+     */
+    suspend fun unsuspend(packageName: String, userId: Int, batchId: String = UUID.randomUUID().toString(),
+    ): OperationResult = recorded(packageName, userId, "unsuspend", batchId) {
+        safety.requireUnprotected(packageName, userId)
+        val result = shell.exec(listOf("pm", "unsuspend", "--user", "$userId", packageName))
         val actual = getPackageInfo(packageName, userId)?.applicationInfo?.let { it.flags and ApplicationInfo.FLAG_SUSPENDED != 0 }
-        verified(result, actual == suspended)
+        verified(result, actual == false)
     }
 
     /** Undo uses the recorded target/user, restores exact prior values, and is journaled itself. */

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -149,7 +148,6 @@ private fun ActionMenuItem(action: PackageAction, onClick: () -> Unit) {
 private fun actionIcon(action: PackageAction): ImageVector = when (action) {
     PackageAction.DISABLE -> Icons.Default.Block
     PackageAction.ENABLE -> Icons.Default.CheckCircle
-    PackageAction.SUSPEND -> Icons.Default.PauseCircle
     PackageAction.UNSUSPEND -> Icons.Default.PlayCircle
     PackageAction.UNINSTALL_KEEP_DATA -> Icons.Default.Inventory2
     PackageAction.UNINSTALL -> Icons.Default.Delete
