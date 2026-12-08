@@ -13,11 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import rikka.shizuku.Shizuku
-import io.github.samolego.canta.data.AppSettingsSerializer
 import io.github.samolego.canta.data.BatchSerializer
 import io.github.samolego.canta.data.BatchStore
 import io.github.samolego.canta.data.CantaSettings

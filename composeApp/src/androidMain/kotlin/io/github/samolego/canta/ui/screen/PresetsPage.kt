@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
@@ -95,7 +94,7 @@ fun PresetsPage(
                 )
             }
 
-    LaunchedEffect(Unit) { presetViewModel.initialize(context) }
+    LaunchedEffect(Unit) { presetViewModel.initialize() }
     Scaffold(
             snackbarHost = { androidx.compose.material3.SnackbarHost(io.github.samolego.canta.ui.LocalCanaSnackbar.current) },
             topBar = {
@@ -174,7 +173,7 @@ fun PresetsPage(
                                     currentDialog = {
                                         io.github.samolego.canta.ui.dialog.preset.PresetApplyDialog(preset, user) {
                                             currentDialog = null
-                                            scope.launch { appListViewModel.loadInstalled(context.packageManager, context) }
+                                            scope.launch { appListViewModel.loadInstalled(context) }
                                         }
                                     }
                                 },
@@ -230,7 +229,7 @@ private fun ImportDialog(
     val uiMessages = remember { CanaServices.getInstance().uiMessages }
     var importError by remember { mutableStateOf<String?>(null) }
     val review: (CantaPresetData) -> Unit = { preset ->
-        presetViewModel.prepareImport(preset, context, appListViewModel.userId)
+        presetViewModel.prepareImport(preset, appListViewModel.userId)
         hideDialog()
     }
     val failure = { importError = importFailedText; uiMessages.post(importFailedText) }

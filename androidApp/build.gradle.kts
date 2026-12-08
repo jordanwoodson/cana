@@ -132,14 +132,10 @@ dependencies {
 
     // The device tests drive :composeApp's engine and UI directly.
     androidTestImplementation(libs.shizuku.api)
-    androidTestImplementation(libs.hiddenapibypass)
-    androidTestCompileOnly(project(":hiddenApiStubs"))
     androidTestImplementation(libs.coil.compose)
     androidTestImplementation(libs.compose.components.resources)
     androidTestImplementation(libs.compose.material.icons.extended)
     androidTestImplementation(libs.kotlinx.coroutines.core)
-    androidTestImplementation(libs.kotlinx.serialization.json)
-    androidTestImplementation(libs.kotlinx.serialization.protobuf)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

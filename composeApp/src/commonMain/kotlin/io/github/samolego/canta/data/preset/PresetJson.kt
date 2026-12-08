@@ -1,11 +1,6 @@
 package io.github.samolego.canta.data.preset
 
 import io.github.samolego.canta.packages.isValidPackageName
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format.MonthNames
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -16,10 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import kotlin.time.Instant
 
 @OptIn(ExperimentalSerializationApi::class)
 private val presetJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
@@ -73,18 +66,3 @@ object PresetJson {
         if (element is JsonNull) null else requireNotNull(element.text()) { "$key must be text" }
     }
 }
-
-private val PRESET_DATE_FORMAT = LocalDateTime.Format {
-    monthName(MonthNames.ENGLISH_ABBREVIATED); char(' '); day(); chars(", "); year()
-    char(' '); hour(); char(':'); minute()
-}
-
-/**
- * Formats a preset's creation time in the device's time zone, e.g.
- * `Sep 29, 2026 13:07`. Month names are English: common code has no
- * locale-aware date formatter.
- */
-fun formatPresetDate(timestamp: Long): String =
-    PRESET_DATE_FORMAT.format(
-        Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.currentSystemDefault())
-    )

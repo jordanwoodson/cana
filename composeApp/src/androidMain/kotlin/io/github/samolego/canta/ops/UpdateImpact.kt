@@ -10,6 +10,4 @@ data class UpdateImpact(
     val sizeBytes: Long,
     val otherInstalledProfiles: List<UserProfile>,
     val error: String? = null,
-) {
-    val reclaimableBytes: Long get() = if (otherInstalledProfiles.isEmpty()) sizeBytes else 0
-}
+)

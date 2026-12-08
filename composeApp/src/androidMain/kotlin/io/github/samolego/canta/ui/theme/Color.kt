@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 val DraculaBackground = Color(0xFF282A36)
 val DraculaSelection = Color(0xFF44475A)
 val DraculaForeground = Color(0xFFF8F8F2)
-val DraculaComment = Color(0xFF6272A4)
 val DraculaPurple = Color(0xFFBD93F9)
 val DraculaPink = Color(0xFFFF79C6)
 val DraculaCyan = Color(0xFF8BE9FD)

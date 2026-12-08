@@ -4,7 +4,6 @@ import org.jetbrains.compose.resources.StringResource
 import io.github.samolego.canta.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import android.content.Context
-import android.content.pm.PackageManager
 import android.icu.text.Collator
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -12,25 +11,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
-import io.github.samolego.canta.util.optionalTextArgument
-import io.github.samolego.canta.extension.getAllPackagesInfo
 import io.github.samolego.canta.extension.mutableStateSetOf
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ops.BatchResult
 import io.github.samolego.canta.ops.OperationResult
 import io.github.samolego.canta.ops.UpdateImpact
-import io.github.samolego.canta.util.BloatData
-import io.github.samolego.canta.util.BloatListRepository
 import io.github.samolego.canta.util.apps.AppInfo
 import io.github.samolego.canta.util.apps.Filter
 import io.github.samolego.canta.util.apps.UserProfile
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import io.github.samolego.canta.ops.BatchItem
 import io.github.samolego.canta.ops.ActionChoices
-import kotlinx.coroutines.flow.first
 import java.util.Locale
-import java.util.UUID
 import org.json.JSONObject
 
 class AppListViewModel(
@@ -64,18 +56,13 @@ class AppListViewModel(
             removing = request.action.removes, restoring = request.action.restores)
 
     suspend fun processRequest(
-        context: Context,
         request: PackageActionRequest,
         included: Set<String>,
-        resetToFactory: Boolean,
-        approvedDowngrades: Map<String, Set<Int>>,
         approvedWarnings: Map<String, Set<String>> = emptyMap(),
     ): BatchResult {
-        val appContext = context.applicationContext
         val targets = request.requestedPackages.toList()
         val eligible = request.apps.map { it.packageName }.toSet()
         val checked = included.toSet()
-        val downgrades = approvedDowngrades.mapValues { it.value.toSet() }
         val warnings = approvedWarnings.mapValues { it.value.toSet() }
         return CanaServices.getInstance().batches.run(getString(request.action.label),
             targets.map { BatchItem(it, it, request.userId, request.action.name.lowercase()) }) { item, batchId ->
@@ -84,9 +71,9 @@ class AppListViewModel(
                 "$pkg: ${getString(Res.string.operation_skipped)}", skipped = true)
             else when (request.action) {
                 PackageAction.REINSTALL -> packageOps.reinstall(pkg, item.userId, batchId)
-                PackageAction.UNINSTALL -> packageOps.uninstall(pkg, item.userId, resetToFactory,
-                    batchId, downgrades[pkg].orEmpty(), warnings[pkg].orEmpty())
-                PackageAction.REMOVE_UPDATES -> packageOps.removeUpdates(pkg, item.userId, downgrades[pkg].orEmpty(), batchId)
+                PackageAction.UNINSTALL -> packageOps.uninstall(pkg, item.userId,
+                    batchId = batchId, approvedWarnings = warnings[pkg].orEmpty())
+                PackageAction.REMOVE_UPDATES -> packageOps.removeUpdates(pkg, item.userId, batchId)
                 PackageAction.UNINSTALL_KEEP_DATA -> packageOps.uninstall(pkg, item.userId,
                     batchId = batchId, approvedWarnings = warnings[pkg].orEmpty(), keepData = true)
                 PackageAction.DISABLE, PackageAction.ENABLE -> packageOps.setEnabled(pkg, item.userId,
@@ -94,12 +81,6 @@ class AppListViewModel(
                 PackageAction.UNSUSPEND -> packageOps.unsuspend(pkg, item.userId, batchId)
             }.also { if (it.success && !it.skipped && item.userId == userId) selectedApps.remove(pkg) }
         }
-    }
-
-    suspend fun undoBatch(context: Context, batchId: String): BatchResult {
-        val services = CanaServices.getInstance()
-        val records = services.history.records.first().filter { it.batchId == batchId && it.changed }.asReversed()
-        return services.undo.undo(records)
     }
 
     val defaultAction: PackageAction get() {
@@ -151,10 +132,6 @@ class AppListViewModel(
     var sortOrder by mutableStateOf(AppSort.NAME)
     val usageAvailable: Boolean get() = inventoryState.usageAvailable
 
-    val selectedAppsSorted by derivedStateOf {
-        apps.filter { selectedApps.contains(it.packageName) }.sortedWith(nameComparator)
-    }
-
     private val nameComparator = compareBy(Collator.getInstance(Locale.getDefault()), AppInfo::name)
     private val sortedList by derivedStateOf {
         val comparator = when (sortOrder) {
@@ -193,7 +170,6 @@ class AppListViewModel(
     val needsReload: Boolean get() = inventoryState.stale
 
     suspend fun loadInstalled(
-        packageManager: PackageManager,
         context: Context,
         forceRefresh: Boolean = false,
     ) {

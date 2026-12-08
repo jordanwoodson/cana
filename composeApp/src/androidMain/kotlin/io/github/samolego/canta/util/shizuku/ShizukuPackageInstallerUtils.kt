@@ -1,6 +1,5 @@
 package io.github.samolego.canta.util.shizuku
 
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.content.pm.IPackageInstaller
@@ -39,13 +38,6 @@ object ShizukuPackageInstallerUtils {
     fun getPrivilegedPackageInstaller(): IPackageInstaller {
         val packageInstaller: IPackageInstaller = PACKAGE_MANAGER.packageInstaller
         return IPackageInstaller.Stub.asInterface(ShizukuBinderWrapper(packageInstaller.asBinder()))
-    }
-
-    fun installSource(packageName: String, userId: Int): String? {
-        if (Build.VERSION.SDK_INT < 30) return null
-        val source = HiddenApiBypass.invoke(IPackageManager::class.java, PACKAGE_MANAGER, "getInstallSourceInfo",
-            packageName, userId) as? android.content.pm.InstallSourceInfo
-        return source?.installingPackageName
     }
 
     fun activityHandlers(intent: Intent, userId: Int): Set<String> {
@@ -134,7 +126,6 @@ object ShizukuPackageInstallerUtils {
         installer: IPackageInstaller?,
         installerPackageName: String?,
         userId: Int,
-        context: Context,
     ): PackageInstaller {
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R) {
             return PackageInstaller::class.java.getConstructor(
@@ -143,26 +134,11 @@ object ShizukuPackageInstallerUtils {
                 String::class.java,
                 Int::class.javaPrimitiveType
             ).newInstance(installer, installerPackageName, null, userId)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        } else {
             return PackageInstaller::class.java.getConstructor(
                 IPackageInstaller::class.java, String::class.java, Int::class.java
             )
                 .newInstance(installer, installerPackageName, userId)
-        } else {
-            return PackageInstaller::class.java.getConstructor(
-                Context::class.java,
-                PackageManager::class.java,
-                IPackageInstaller::class.java,
-                String::class.java,
-                Int::class.javaPrimitiveType
-            )
-                .newInstance(
-                    context,
-                    context.packageManager,
-                    installer,
-                    installerPackageName,
-                    userId
-                )
         }
     }
 }

@@ -5,7 +5,6 @@ internal object UninstallSequence {
     suspend fun execute(
         resetFirst: Boolean,
         uninstallFlags: Int,
-        @Suppress("UNUSED_PARAMETER") hasUpdates: () -> Boolean?,
         uninstall: suspend (Int) -> PackageInstallerResult.Result,
     ): PackageInstallerResult.Result {
         if (resetFirst) return PackageInstallerResult.Result(false,

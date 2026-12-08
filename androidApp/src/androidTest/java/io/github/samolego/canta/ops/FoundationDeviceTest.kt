@@ -56,8 +56,7 @@ class FoundationDeviceTest {
             val update = services.shell.exec(listOf("pm", "install", "-r", "/data/local/tmp/cana-printspooler.apk"), 30_000)
             assertTrue(update.message, update.success)
             assertTrue(services.packageOps.canResetToFactory(name, userId))
-            val result = services.packageOps.uninstall(name, userId, resetToFactory = true,
-                approvedDowngradeUsers = setOf(otherUser))
+            val result = services.packageOps.uninstall(name, userId, resetToFactory = true)
             assertFalse(result.message, result.success)
             assertFalse(result.changed)
             assertTrue(installed(name, userId))

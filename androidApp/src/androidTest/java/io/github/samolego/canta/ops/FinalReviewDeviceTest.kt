@@ -3,7 +3,6 @@ package io.github.samolego.canta.ops
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.util.withPackageAuthentication
 import kotlinx.coroutines.delay
@@ -61,7 +60,7 @@ class FinalReviewDeviceTest {
             assertTrue(ops.uninstall(system, 10, keepData = true).success)
             assertTrue(ops.setEnabled(pkg, 10, false).success)
             val disabled = services.history.records.first().last()
-            assertTrue(ops.removeUpdates(system, 10, setOf(0)).success)
+            assertTrue(ops.removeUpdates(system, 10).success)
             val cleanup = services.history.records.first().last()
             assertEquals("remove_updates", services.undo.lastBatch().first().action)
             val manual = ops.undo(cleanup)
@@ -80,7 +79,7 @@ class FinalReviewDeviceTest {
             assertTrue(services.undo.lastBatch().none { it.id == removal.id })
         } finally {
             ops.setEnabled(pkg, 10, true)
-            ops.removeUpdates(system, 10, setOf(0))
+            ops.removeUpdates(system, 10)
             ops.reinstall(system, 0); ops.reinstall(system, 10)
         }
     }

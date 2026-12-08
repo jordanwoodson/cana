@@ -17,7 +17,6 @@ import io.github.samolego.canta.util.UninstallSequence
 import io.github.samolego.canta.util.shizuku.ShizukuPackageInstallerUtils
 import io.github.samolego.canta.util.shizuku.ShizukuUserUtils
 import io.github.samolego.canta.util.apps.updateApkSize
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -71,7 +70,6 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
         userId: Int,
         resetToFactory: Boolean = false,
         batchId: String = UUID.randomUUID().toString(),
-        approvedDowngradeUsers: Set<Int> = emptySet(),
         approvedWarnings: Set<String> = emptySet(),
         keepData: Boolean = false,
     ): OperationResult = recorded(packageName, userId, if (keepData) "uninstall_keep_data" else "uninstall", batchId) { before ->
@@ -83,7 +81,6 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
         val result = UninstallSequence.execute(
             resetFirst = resetToFactory,
             uninstallFlags = if (keepData) 5 else 4,
-            hasUpdates = { null },
             uninstall = { uninstallStep(packageName, userId, it) },
         )
         if (!result.success) OperationResult(false, result.message ?: getString(Res.string.operation_failed),
@@ -199,7 +196,6 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
     suspend fun removeUpdates(
         packageName: String,
         userId: Int,
-        approvedDowngradeUsers: Set<Int> = emptySet(),
         batchId: String = UUID.randomUUID().toString(),
     ): OperationResult = recorded(packageName, userId, "remove_updates", batchId) { before ->
         val app = before?.applicationInfo ?: error(getString(Res.string.operation_package_missing))
@@ -329,7 +325,7 @@ class PackageOps(context: Context, private val history: HistoryStore, private va
             check(blocked.isEmpty()) { getString(Res.string.uninstall_profile_cascade,
                 blocked.joinToString { "${it.name ?: it.kind.name} (${it.id})" }) }
             val installer = ShizukuPackageInstallerUtils.createPackageInstaller(
-                ShizukuPackageInstallerUtils.getPrivilegedPackageInstaller(), "com.android.shell", userId, context,
+                ShizukuPackageInstallerUtils.getPrivilegedPackageInstaller(), "com.android.shell", userId,
             )
             before to installer
         } catch (e: Exception) {

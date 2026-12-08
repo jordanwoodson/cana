@@ -8,7 +8,6 @@ import io.github.samolego.canta.ui.component.SelectionActionBar
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PackageAction
-import io.github.samolego.canta.util.apps.Filter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -25,7 +24,7 @@ class DebloatUiDeviceTest {
         val name = "io.github.jordanwoodson.cana.fixture"
         val model = AppListViewModel { _, _ -> JSONObject("""{"$name":{"removal":"Unsafe"}}""") }
         withContext(Dispatchers.Main) {
-            model.loadInstalled(context.packageManager, context)
+            model.loadInstalled(context)
             model.onlySystem = false
             model.selectedApps.add(name)
             model.searchQuery = "no app matches this query"

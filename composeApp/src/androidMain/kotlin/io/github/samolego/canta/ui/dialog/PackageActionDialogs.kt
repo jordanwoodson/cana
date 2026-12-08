@@ -8,7 +8,6 @@ import android.text.format.Formatter.formatFileSize
 import android.text.format.Formatter.formatShortFileSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
@@ -21,9 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.data.proto.OperationRecord
 import io.github.samolego.canta.ops.BatchFeedbackPolicy
 import io.github.samolego.canta.ops.BatchFeedbackPresentation
@@ -68,11 +65,11 @@ fun PackageActionDialogs(model: AppListViewModel) {
         } else {
             PackageActionConfirmation(request, model,
                 onDismiss = { model.pendingAction = null },
-                onAgree = { included, reset, approvals, warnings ->
+                onAgree = { included, warnings ->
                     model.pendingAction = null
                     val run = {
                         scope.launch { withPackageAuthentication(context) {
-                            val batch = model.processRequest(context, request, included, reset, approvals, warnings)
+                            val batch = model.processRequest(request, included, warnings)
                             val records = batch.batchId?.let { id -> services.history.records.first()
                                 .filter { it.batchId == id && it.changed }.asReversed() }.orEmpty()
                             val decision = BatchFeedbackPolicy.decide(batch, records.isNotEmpty())
@@ -146,15 +143,14 @@ fun PackageActionConfirmation(
     model: AppListViewModel,
     confirmUninstall: Boolean = true,
     onDismiss: () -> Unit,
-    onAgree: (Set<String>, Boolean, Map<String, Set<Int>>, Map<String, Set<String>>) -> Unit,
+    onAgree: (Set<String>, Map<String, Set<String>>) -> Unit,
 ) {
     val context = LocalContext.current
     val unavailableMessage = stringResource(Res.string.inventory_unavailable)
     var impacts by remember { mutableStateOf<List<UpdateImpact>?>(null) }
     var included by remember { mutableStateOf(request.apps.map { it.packageName }.toSet()) }
-    val reset = false
     var safety by remember { mutableStateOf<Map<String, SafetyAssessment>>(emptyMap()) }
-    var warningsAccepted by remember(included, reset) { mutableStateOf(false) }
+    var warningsAccepted by remember(included) { mutableStateOf(false) }
     var inspectionError by remember { mutableStateOf<String?>(null) }
     val cleanup = request.action == PackageAction.REMOVE_UPDATES
     LaunchedEffect(request) {
@@ -175,8 +171,7 @@ fun PackageActionConfirmation(
         includedApps.any { it.removalInfo in setOf(RemovalRecommendation.EXPERT, RemovalRecommendation.UNSAFE) }
     val skipped = request.requestedPackages.size - included.size
     val title = pluralStringResource(request.action.confirmationTitle(), included.size, included.size)
-    val updateConsent = (cleanup || reset) && checked.orEmpty().any { it.packageName in included && it.otherInstalledProfiles.isNotEmpty() }
-    val needsConsent = warnings.isNotEmpty() || updateConsent
+    val needsConsent = warnings.isNotEmpty()
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -282,9 +277,7 @@ fun PackageActionConfirmation(
         confirmButton = {
             TextButton(enabled = checked != null && checked.none { it.packageName in included && it.error != null } && included.isNotEmpty() &&
                 (!needsConsent || warningsAccepted), onClick = {
-                onAgree(included, reset, checked.orEmpty().associate { impact ->
-                    impact.packageName to impact.otherInstalledProfiles.map { it.id }.toSet()
-                }, warnings.mapValues { (_, report) -> report.warnings.map { it.key }.toSet() })
+                onAgree(included, warnings.mapValues { (_, report) -> report.warnings.map { it.key }.toSet() })
             }, colors = ButtonDefaults.textButtonColors(contentColor = if (request.action in setOf(PackageAction.UNINSTALL,
                     PackageAction.UNINSTALL_KEEP_DATA, PackageAction.REMOVE_UPDATES)) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.primary)) { Text(stringResource(request.action.label)) }

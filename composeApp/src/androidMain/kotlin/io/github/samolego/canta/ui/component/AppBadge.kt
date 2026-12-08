@@ -13,9 +13,6 @@ import io.github.samolego.canta.util.RemovalRecommendation
 fun RemovalBadge(type: RemovalRecommendation) = RiskChip(type)
 
 @Composable
-fun SystemBadge() = RiskChip(RemovalRecommendation.SYSTEM)
-
-@Composable
 fun DisabledBadge() = StatusChip(stringResource(Res.string.filter_disabled), Icons.Default.DisabledByDefault)
 
 @Composable

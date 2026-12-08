@@ -28,7 +28,7 @@ class SelectionUxDeviceTest {
             assertFalse(model.usageAvailable)
             // A saved usage filter must normalize when the reload finds no usage access.
             model.activeFilterIds = setOf(Filter.unused.id, "category_carrier")
-            model.loadInstalled(context.packageManager, context)
+            model.loadInstalled(context)
             org.junit.Assume.assumeFalse("Usage access is granted on this device", model.usageAvailable)
             assertEquals(setOf("category_carrier"), model.activeFilterIds)
         }

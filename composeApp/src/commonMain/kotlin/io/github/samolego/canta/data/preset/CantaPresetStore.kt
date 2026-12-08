@@ -37,8 +37,6 @@ enum class PresetImportResult { SAVED, REVIEW_CHANGED, FAILED }
  * (`presets.pb`). Every mutation returns whether it was persisted.
  */
 class CantaPresetStore(private val store: DurableStore<PresetsListProto>) {
-    constructor(storage: AppBlobStorage) : this(presetsStore(storage))
-
     private companion object {
         const val TAG = "CantaPresetStore"
     }

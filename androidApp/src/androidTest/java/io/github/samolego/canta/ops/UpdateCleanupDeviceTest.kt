@@ -1,10 +1,8 @@
 package io.github.samolego.canta.ops
 
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.samolego.canta.util.shizuku.ShizukuPackageInstallerUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -42,7 +40,7 @@ class UpdateCleanupDeviceTest {
                 assertFalse(denied.success)
                 assertFalse(denied.changed)
                 assertTrue(ops.canResetToFactory(name, selected))
-                val removed = ops.removeUpdates(name, selected, setOf(other))
+                val removed = ops.removeUpdates(name, selected)
                 assertFalse(removed.message, removed.success)
                 assertFalse(removed.changed)
                 assertEquals(0L, removed.freedBytes)

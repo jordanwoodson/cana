@@ -28,7 +28,6 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.samolego.canta.BuildInfo
-import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ops.InventoryRepository
 import io.github.samolego.canta.ops.InventoryState
@@ -116,7 +115,7 @@ class UiReleaseSweepDeviceTest {
                             Host.RESTORE -> PackageActionConfirmation(
                                 PackageActionRequest(PackageAction.REINSTALL, userId, apps.filter { it.isUninstalled }),
                                 model, onDismiss = { host = Host.EMPTY },
-                                onAgree = { _, _, _, _ -> error("The visual sweep must never execute an operation") },
+                                onAgree = { _, _ -> error("The visual sweep must never execute an operation") },
                             )
                             Host.IMPORT -> ImportPresetDialog(
                                 onDismiss = { host = Host.EMPTY },

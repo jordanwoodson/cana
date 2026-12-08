@@ -8,7 +8,7 @@ class UninstallSequenceTest {
     @Test fun ordinaryRemovalAlwaysRequestsPerUserSystemAppSemantics() = runBlocking {
         for (requested in listOf(0, 4)) {
             val flags = mutableListOf<Int>()
-            val result = UninstallSequence.execute(false, requested, { error("Unexpected update query") }) {
+            val result = UninstallSequence.execute(false, requested) {
                 flags += it
                 PackageInstallerResult.Result(true, null)
             }
@@ -19,7 +19,7 @@ class UninstallSequenceTest {
 
     @Test fun keptDataRemovalStillCannotDowngradeTheSharedApk() = runBlocking {
         val flags = mutableListOf<Int>()
-        val result = UninstallSequence.execute(false, 1, { error("Unexpected update query") }) {
+        val result = UninstallSequence.execute(false, 1) {
             flags += it
             PackageInstallerResult.Result(true, null)
         }
@@ -28,7 +28,7 @@ class UninstallSequenceTest {
     }
 
     @Test fun factoryResetIsRefusedBeforeAnyMutation() = runBlocking {
-        val result = UninstallSequence.execute(true, 4, { false }) {
+        val result = UninstallSequence.execute(true, 4) {
             fail("Profile removal must never reset a shared APK")
             PackageInstallerResult.Result(true, null)
         }
@@ -37,7 +37,7 @@ class UninstallSequenceTest {
 
     @Test fun allUsersAndUnknownFlagsAreRefusedBeforeAnyMutation() = runBlocking {
         for (flags in listOf(2, 6, 8, -1)) {
-            val result = UninstallSequence.execute(false, flags, { false }) {
+            val result = UninstallSequence.execute(false, flags) {
                 fail("Unsafe delete flags must never reach Android")
                 PackageInstallerResult.Result(true, null)
             }
@@ -47,6 +47,6 @@ class UninstallSequenceTest {
 
     @Test fun installerFailureAndUncertaintyArePreserved() = runBlocking {
         val failure = PackageInstallerResult.Result(false, "Still pending", outcomeUnknown = true, requestId = "request")
-        assertEquals(failure, UninstallSequence.execute(false, 4, { false }) { failure })
+        assertEquals(failure, UninstallSequence.execute(false, 4) { failure })
     }
 }

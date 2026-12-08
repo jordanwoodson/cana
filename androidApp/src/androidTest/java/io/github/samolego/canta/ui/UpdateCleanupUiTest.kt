@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.ui.dialog.PackageActionConfirmation
-import io.github.samolego.canta.ui.component.fab.ExpandableFAB
 import io.github.samolego.canta.ui.theme.CantaTheme
 import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PackageAction
@@ -36,12 +35,12 @@ class UpdateCleanupUiTest {
             val app = AppInfo.fromPackageInfo(ops.getPackageInfo(name, 10)!!,
                 InstrumentationRegistry.getInstrumentation().targetContext.packageManager, true, otherUser = true)
             val request = PackageActionRequest(PackageAction.REMOVE_UPDATES, 10, listOf(app))
-            var consent: Set<Int>? = null
+            var confirmed = false
             val model = AppListViewModel()
             compose.setContent {
-                CantaTheme { PackageActionConfirmation(request, model, true, {}, { included, _, approvals, _ ->
+                CantaTheme { PackageActionConfirmation(request, model, true, {}, { included, _ ->
                     assertEquals(setOf(name), included)
-                    consent = approvals[name]
+                    confirmed = true
                 }) }
             }
             compose.waitUntil(30_000) { compose.onAllNodesWithText("Checking updates and other profiles…").fetchSemanticsNodes().isEmpty() }
@@ -50,7 +49,7 @@ class UpdateCleanupUiTest {
             compose.onNode(hasText("Remove updates") and hasClickAction()).assertIsNotEnabled()
             compose.onNodeWithText(app.name).performScrollTo().performClick()
             compose.onNode(hasText("Remove updates") and hasClickAction()).assertIsNotEnabled()
-            assertNull(consent)
+            assertFalse(confirmed)
             assertFalse(ops.inspectUpdates(name, 10).installed)
         } finally {
             ops.reinstall(name, 0)
@@ -58,16 +57,4 @@ class UpdateCleanupUiTest {
         }
     }
 
-    @Test fun expandableActionsHaveVisibleLabels() {
-        var chosen = ""
-        compose.setContent { CantaTheme { ExpandableFAB(topLabel = "Remove updates", bottomLabel = "Reinstall",
-            onTopClick = { chosen = "cleanup" }, onBottomClick = { chosen = "reinstall" }) } }
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.onNodeWithText("Remove updates").assertIsDisplayed()
-        compose.onNodeWithText("Reinstall").assertIsDisplayed().performClick()
-        assertEquals("reinstall", chosen)
-        compose.onNodeWithContentDescription("More actions").performClick()
-        compose.onNodeWithText("Remove updates").performClick()
-        assertEquals("cleanup", chosen)
-    }
 }

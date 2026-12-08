@@ -24,12 +24,12 @@ class AppListLoadingDeviceTest {
             }
             JSONObject("""{"com.android.settings":{"list":"Aosp","description":"Loaded again","removal":"Unsafe"}}""")
         }
-        val loading = launch(Dispatchers.Main) { model.loadInstalled(context.packageManager, context) }
+        val loading = launch(Dispatchers.Main) { model.loadInstalled(context) }
         withTimeout(60_000) { metadataStarted.await() }
         assertTrue(model.appList.isNotEmpty())
         loading.cancelAndJoin()
         assertTrue("Returning to the page must retry unfinished metadata", model.needsReload)
-        model.loadInstalled(context.packageManager, context)
+        model.loadInstalled(context)
         assertFalse(model.needsReload)
         assertEquals("Loaded again", model.appList.single { it.packageName == "com.android.settings" }.description)
     }

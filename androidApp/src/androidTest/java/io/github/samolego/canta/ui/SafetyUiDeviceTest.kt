@@ -36,7 +36,7 @@ class SafetyUiDeviceTest {
         val model = AppListViewModel()
         var consent: Set<String>? = null
         compose.setContent { CantaTheme {
-            PackageActionConfirmation(request, model, false, {}, { _, _, _, warnings -> consent = warnings[name] })
+            PackageActionConfirmation(request, model, false, {}, { _, warnings -> consent = warnings[name] })
         } }
         compose.waitUntil(40_000) { compose.onAllNodesWithText("Current or enabled keyboard:", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Uninstall 1 app from Personal?").assertIsDisplayed()

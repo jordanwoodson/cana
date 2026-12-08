@@ -1,7 +1,5 @@
 package io.github.samolego.canta
 
-const val APP_NAME = "Cana"
-
 /**
  * Cana's release application id. Debug builds add ".debug" so they install beside the release
  * app: code that means "this app" uses [CanaPackage.name] (Android) instead.

@@ -14,14 +14,11 @@ import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.util.LogUtils
 import io.github.samolego.canta.data.preset.PresetImportResult
-import io.github.samolego.canta.extension.getAllPackagesInfo
 import io.github.samolego.canta.ops.PresetImportReview
 import io.github.samolego.canta.ops.PresetPreview
 import io.github.samolego.canta.ops.PresetProfileInventory
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 class PresetsViewModel : ViewModel() {
@@ -51,7 +48,7 @@ class PresetsViewModel : ViewModel() {
     var importError by mutableStateOf<PresetImportResult?>(null)
         private set
 
-    fun initialize(context: Context) {
+    fun initialize() {
         if (::presetStore.isInitialized) return
         presetStore = CanaServices.getInstance().presetStore
         libraryLoading = true
@@ -64,14 +61,13 @@ class PresetsViewModel : ViewModel() {
         }
     }
 
-    fun prepareImport(preset: CantaPresetData, context: Context, userId: Int) {
+    fun prepareImport(preset: CantaPresetData, userId: Int) {
         if (isLoading || libraryError != null) return
         val inventory = PresetProfileInventory(userId)
         val review = PresetPreview.reviewImport(preset, presets, listOf(inventory))
         importReview = review
         importError = null
         checkingImport = true
-        val applicationContext = context.applicationContext
         viewModelScope.launch {
             val checked = try {
                 val state = io.github.samolego.canta.ops.CanaServices.getInstance().inventory.snapshot(userId)

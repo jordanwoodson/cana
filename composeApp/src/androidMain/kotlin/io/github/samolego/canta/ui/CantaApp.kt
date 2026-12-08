@@ -2,11 +2,6 @@ package io.github.samolego.canta.ui
 
 import io.github.samolego.canta.ops.CanaServices
 import io.github.samolego.canta.generated.resources.*
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,7 +18,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -40,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,16 +61,11 @@ import io.github.samolego.canta.ui.adaptive.FoldSplit
 import io.github.samolego.canta.ui.adaptive.LocalPaneLayout
 import io.github.samolego.canta.ui.adaptive.LocalPaneRoot
 import io.github.samolego.canta.ui.adaptive.rememberPaneLayout
-import io.github.samolego.canta.util.optionalTextArgument
 import io.github.samolego.canta.extension.addAll
-import io.github.samolego.canta.extension.showFor
 import io.github.samolego.canta.ui.component.AppList
 import io.github.samolego.canta.ui.component.CantaTopBar
 import io.github.samolego.canta.ui.component.fab.PresetEditFAB
-import io.github.samolego.canta.data.CantaSettings
 import io.github.samolego.canta.ui.dialog.PackageActionDialogs
-import io.github.samolego.canta.ui.component.fab.ExpandableFAB
-import io.github.samolego.canta.ui.viewmodel.PackageAction
 import io.github.samolego.canta.ui.navigation.Screen
 import io.github.samolego.canta.ui.screen.LogsPage
 import io.github.samolego.canta.ui.screen.PresetsPage
@@ -88,7 +75,6 @@ import io.github.samolego.canta.ui.viewmodel.AppListViewModel
 import io.github.samolego.canta.ui.viewmodel.PresetsViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModel
 import io.github.samolego.canta.ui.viewmodel.SettingsViewModelFactory
-import io.github.samolego.canta.util.apps.Filter
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -101,7 +87,6 @@ fun CantaApp(
     closeApp: () -> Unit,
 ) {
     val navController = rememberNavController()
-    val context = LocalContext.current
 
     val settings = remember { CanaServices.getInstance().settings }
     val recoveryRequired by settings.recoveryRequired.collectAsStateWithLifecycle(initialValue = null)
@@ -156,9 +141,7 @@ fun CantaApp(
                     )
                 }
             },
-            enableSelectAll = true,
             appListViewModel = appListViewModel,
-            settingsViewModel = settingsViewModel,
             listState = listState,
             twoPane = panes.twoPane,
             openTarget = openTarget,
@@ -265,10 +248,8 @@ private fun rememberMainListState(): MainListState {
 private fun MainContent(
     onPresetEditFinish: () -> Unit,
     navigateToPage: (route: String) -> Unit,
-    enableSelectAll: Boolean,
     presetEditMode: Boolean,
     appListViewModel: AppListViewModel,
-    settingsViewModel: SettingsViewModel,
     listState: MainListState,
     twoPane: Boolean,
     openTarget: io.github.samolego.canta.ops.AppTarget?,
@@ -388,7 +369,6 @@ private fun MainContent(
                         coroutineScope.launch {
                             isRefreshing = true
                             appListViewModel.loadInstalled(
-                                packageManager = context.packageManager,
                                 context = context,
                                 forceRefresh = true,
                             )
@@ -399,8 +379,6 @@ private fun MainContent(
                     AppList(
                         appType = AppsType.entries[page],
                         appListModel = appListViewModel,
-                        settingsViewModel = settingsViewModel,
-                        enableSelectAll = enableSelectAll,
                         onOpenDetails = { pkg, user -> navigateToPage(Screen.AppDetail.path(pkg, user)) },
                         listState = listState.lists[page],
                         openPackage = openTarget?.takeIf { it.userId == appListViewModel.userId }?.packageName,

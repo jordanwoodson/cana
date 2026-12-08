@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.samolego.canta.ui.AppsType
 import io.github.samolego.canta.ui.component.ChoiceOption
 import io.github.samolego.canta.ui.component.ChoiceRow

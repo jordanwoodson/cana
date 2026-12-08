@@ -57,9 +57,6 @@
     <string name="operation_skipped">Skipped</string>
     <string name="update_bytes_freed">Update APK space reclaimed: %1$s</string>
     <string name="operation_results">Results</string>
-    <string name="more_actions">More actions</string>
-    <string name="import_action">Import</string>
-    <string name="create_action">Create</string>
     <string name="safety_protected">%1$s is essential and cannot be changed by Cana.</string>
     <string name="safety_profile_restricted">This profile restricts app removal or debugging.</string>
     <string name="safety_query_failed">Safety checks could not finish: %1$s</string>
@@ -106,8 +103,6 @@
     <string name="sort_size">Sort by APK size</string>
     <string name="sort_last_used">Sort by last used</string>
     <string name="unused_90_days">Unused for 90 days</string>
-    <string name="app_apk_size">APK files: %1$s</string>
-    <string name="app_update_apk_size">System update: %1$s (included)</string>
     <string name="app_size_unavailable">Unavailable</string>
     <string name="app_apk_size_explanation">Size includes the active base and split APK files shared across profiles. System update APKs are included in this total. App data, cache, extracted libraries and the factory image are not included; this is not a prediction of space freed.</string>
     <string name="app_apk_size_details">About this size</string>

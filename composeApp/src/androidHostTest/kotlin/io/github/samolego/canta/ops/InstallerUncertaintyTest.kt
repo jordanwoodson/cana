@@ -34,7 +34,7 @@ class InstallerUncertaintyTest {
     }
     @Test fun outstandingUninstallDoesNotStartAnotherMutation() = runBlocking {
         var calls = 0
-        val result = UninstallSequence.execute(false, 4, { false }) {
+        val result = UninstallSequence.execute(false, 4) {
             calls++; Result(false, "Waiting", outcomeUnknown = true)
         }
         assertEquals(1, calls)
