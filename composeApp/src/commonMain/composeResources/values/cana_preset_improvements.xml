@@ -23,5 +23,7 @@
     <string name="preset_import_version">Format: %1$s</string>
     <string name="preset_import_metadata_before">Previously: %1$s</string>
     <string name="preset_import_removal_explanation">Removing an action from a preset does not restore apps it already removed.</string>
+    <string name="preset_saved_in_work_profile">This preset was saved in a work profile. Applying it here changes the apps in this profile.</string>
+    <string name="preset_saved_in_other_profile">This preset was saved in another kind of profile. Applying it here changes the apps in this profile.</string>
     <string name="preset_library_error">Saved presets could not be loaded. Reopen Cana to retry.</string>
 </resources>

@@ -5,6 +5,7 @@ import io.github.samolego.canta.data.proto.CantaPresetProto
 import io.github.samolego.canta.data.proto.PresetLockdownProto
 import io.github.samolego.canta.data.proto.PresetsListProto
 import io.github.samolego.canta.ops.PresetPreview
+import io.github.samolego.canta.data.preset.savedForOtherProfileKind
 import io.github.samolego.canta.data.preset.CantaPresetData
 import io.github.samolego.canta.data.preset.CantaPresetStore
 import io.github.samolego.canta.data.preset.PresetImportResult
@@ -34,17 +35,18 @@ class PresetStoreTest {
         } finally { scope.cancel() }
     }
 
-    @Test fun storedPrivacyLockdownLoadsIgnoredAndIsDroppedOnTheNextWrite() = runBlocking {
+    @Test fun storedPrivacyLockdownIsDroppedOnTheNextWriteAndTheProfileKindIsKept() = runBlocking {
         val stored = CantaPresetProto(name = "Older", apps = listOf("remove.me"), uuid = "older-id", profileKind = "WORK",
             lockdown = listOf(PresetLockdownProto("keep.me", revokePermissions = true, blockNetwork = true)))
         val backing = MemoryStorage(ProtoBuf.encodeToByteArray(PresetsListProto.serializer(), PresetsListProto(listOf(stored))))
         val store = CantaPresetStore(presetsStore(backing))
         val loaded = store.presetsFlow.first().single()
-        assertEquals(CantaPresetData("Older", "", 0, setOf("remove.me"), version = loaded.version, uuid = "older-id"), loaded)
+        assertEquals(CantaPresetData("Older", "", 0, setOf("remove.me"), version = loaded.version, uuid = "older-id",
+            savedProfileKind = "WORK"), loaded)
         assertTrue(store.updatePreset(loaded, loaded.copy(description = "Edited")))
         val written = ProtoBuf.decodeFromByteArray(PresetsListProto.serializer(), backing.content!!).presets.single()
         assertTrue(written.lockdown.isEmpty())
-        assertNull(written.profileKind)
+        assertEquals("WORK", written.profileKind)
         assertEquals(listOf("remove.me"), written.apps)
     }
 
@@ -59,13 +61,22 @@ class PresetStoreTest {
         assertEquals(kinds + "Plain", loaded.map { it.name })
         val plain = loaded.last()
         loaded.forEachIndexed { i, preset ->
-            assertEquals(plain.copy(name = preset.name, uuid = preset.uuid), preset)
+            assertEquals(plain.copy(name = preset.name, uuid = preset.uuid, savedProfileKind = kinds.getOrNull(i)), preset)
             if (i < kinds.size) assertEquals("id-$i", preset.uuid)
         }
         val review = PresetPreview.forProfiles(loaded.first(), listOf(
             io.github.samolego.canta.ops.PresetProfileInventory(0, installedPackages = setOf("remove.me"))))
         assertTrue(review.single().inventoryAvailable)
         assertTrue(review.single().missingPackages.isEmpty())
+    }
+
+    @Test fun applyingAPresetSavedForAnotherKindOfProfileSaysSo() {
+        val work = CantaPresetData("Work", "", 0, setOf("remove.me"), savedProfileKind = "WORK")
+        assertEquals("WORK", work.savedForOtherProfileKind("PERSONAL"))
+        assertEquals("WORK", work.savedForOtherProfileKind(null))
+        assertNull(work.savedForOtherProfileKind("WORK"))
+        assertNull(work.copy(savedProfileKind = "work").savedForOtherProfileKind("WORK"))
+        assertNull(work.copy(savedProfileKind = null).savedForOtherProfileKind("PERSONAL"))
     }
 
     @Test fun cancelDoesNotWriteAndConfirmationPersistsExactlyTheReviewedRevision() = runBlocking {

@@ -15,6 +15,10 @@ import io.github.samolego.canta.util.withPackageAuthentication
 import io.github.samolego.canta.ops.*
 import io.github.samolego.canta.ui.component.CheckboxRow
 import io.github.samolego.canta.data.preset.CantaPresetData
+import io.github.samolego.canta.data.preset.savedForOtherProfileKind
+import io.github.samolego.canta.util.shizuku.ShizukuUserUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.samolego.canta.util.shizuku.ShizukuPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -36,8 +40,15 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
     var accepted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<BatchResult?>(null) }
+    var otherProfileKind by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(preset, userId) {
-        warnings = null; previews = null; error = null; accepted = false
+        warnings = null; previews = null; error = null; accepted = false; otherProfileKind = null
+        if (preset.savedProfileKind != null) {
+            val currentKind = withContext(Dispatchers.IO) {
+                runCatching { ShizukuUserUtils.getUsers().firstOrNull { it.id == userId }?.kind?.name }.getOrNull()
+            }
+            otherProfileKind = preset.savedForOtherProfileKind(currentKind)
+        }
         try {
             previews = PresetPreview.forProfiles(preset, targets.map { user ->
                 val inventory = services.inventory.snapshot(user)
@@ -54,6 +65,10 @@ fun PresetApplyDialog(preset: CantaPresetData, userId: Int, onDismiss: () -> Uni
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(stringResource(Res.string.apply_preset)) },
         text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(preset.name)
+            otherProfileKind?.let { kind ->
+                Text(stringResource(if (kind.equals("WORK", ignoreCase = true)) Res.string.preset_saved_in_work_profile
+                    else Res.string.preset_saved_in_other_profile), color = MaterialTheme.colorScheme.error)
+            }
             PresetActionsContent(preset)
             previews?.let { PresetProfilePreviewContent(it) }
             if (preset.apps.isNotEmpty()) Text(stringResource(Res.string.plan_remove_data))
